@@ -51,6 +51,7 @@ class _PollsScreenState extends State<PollsScreen> {
       title: 'Polls',
       subtitle: 'Ask everyone at once',
       floatingAction: FloatingActionButton(
+        tooltip: 'New poll',
         onPressed: () async {
           final ok = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => const PollCreateScreen()),
@@ -95,7 +96,7 @@ class _PollsScreenState extends State<PollsScreen> {
                 }
                 if (snapshot.hasError) {
                   return ErrorState(
-                    message: '${snapshot.error}',
+                    message: snapshot.error!,
                     onRetry: _reload,
                   );
                 }

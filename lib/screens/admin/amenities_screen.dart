@@ -138,33 +138,18 @@ class _AmenitiesTabState extends State<_AmenitiesTab> {
             Tokens.space4,
             Tokens.space2,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Amenities',
-                  style: TextStyle(
-                    fontFamily: Tokens.fontFamily,
-                    fontSize: Tokens.typeSm,
-                    fontWeight: FontWeight.w600,
-                    color: Tokens.ink,
-                  ),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: () async {
-                  final ok = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute(
-                      builder: (_) => const AmenityEditScreen(),
-                    ),
-                  );
-                  if (ok == true) _reload();
-                },
-                icon: const AppIcon(Icons2.add, size: IconSize.inline),
-                label: const Text('Add amenity'),
-                style: TextButton.styleFrom(foregroundColor: Tokens.accent),
-              ),
-            ],
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () async {
+                final ok = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(builder: (_) => const AmenityEditScreen()),
+                );
+                if (ok == true && mounted) _reload();
+              },
+              style: TextButton.styleFrom(foregroundColor: Tokens.accent),
+              child: const Text('Add amenity'),
+            ),
           ),
         ),
         Expanded(
@@ -176,10 +161,7 @@ class _AmenitiesTabState extends State<_AmenitiesTab> {
                 return const LoadingList();
               }
               if (snapshot.hasError) {
-                return ErrorState(
-                  message: '${snapshot.error}',
-                  onRetry: _reload,
-                );
+                return ErrorState(message: snapshot.error!, onRetry: _reload);
               }
               final items = snapshot.data ?? const <Amenity>[];
               if (items.isEmpty) {
@@ -313,16 +295,18 @@ class _AmenityEditScreenState extends State<AmenityEditScreen> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.amenity?.name ?? '');
   late final _fee = TextEditingController(
-    text: widget.amenity == null ? '0' : widget.amenity!.fee.toStringAsFixed(0),
+    text: widget.amenity?.fee.toString() ?? '0',
   );
   late final _capacity = TextEditingController(
-    text: widget.amenity == null ? '1' : '1',
+    text: (widget.amenity?.capacity ?? 1).toString(),
   );
 
-  String _type = 'GYM';
-  String _slotDuration = '60';
-  bool _active = true;
-  bool _requiresApproval = false;
+  late String _type =
+      widget.amenity?.type.toUpperCase().replaceAll(' ', '_') ?? 'GYM';
+  late String _slotDuration = (widget.amenity?.slotDurationMinutes ?? 60)
+      .toString();
+  late bool _active = widget.amenity?.isActive ?? true;
+  late bool _requiresApproval = widget.amenity?.requiresApproval ?? false;
   bool _busy = false;
   String? _error;
 
@@ -337,10 +321,14 @@ class _AmenityEditScreenState extends State<AmenityEditScreen> {
   ];
 
   static final _durations = <(String, String)>[
+    ('15', '15 min'),
     ('30', '30 min'),
+    ('45', '45 min'),
     ('60', '1 hour'),
     ('90', '90 min'),
     ('120', '2 hours'),
+    ('180', '3 hours'),
+    ('240', '4 hours'),
   ];
 
   @override
@@ -359,12 +347,21 @@ class _AmenityEditScreenState extends State<AmenityEditScreen> {
     'requiresApproval': _requiresApproval,
     'pricing': {
       'perSlot': double.tryParse(_fee.text.trim()) ?? 0,
-      'deposit': 0,
+      'deposit': widget.amenity?.deposit ?? 0,
     },
-    'operatingHours': [
-      for (final day in const ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'])
-        {'day': day, 'open': '06:00', 'close': '22:00'},
-    ],
+    if (widget.amenity == null)
+      'operatingHours': [
+        for (final day in const [
+          'MON',
+          'TUE',
+          'WED',
+          'THU',
+          'FRI',
+          'SAT',
+          'SUN',
+        ])
+          {'day': day, 'open': '06:00', 'close': '22:00'},
+      ],
     'slotDurationMinutes': int.tryParse(_slotDuration) ?? 60,
   };
 
@@ -768,7 +765,7 @@ class _BookingListState extends State<_BookingList> {
   bool _hasMore = true;
   bool _loading = false;
   bool _initial = true;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -816,7 +813,7 @@ class _BookingListState extends State<_BookingList> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = e;
         _initial = false;
       });
     } finally {
@@ -878,6 +875,42 @@ class _BookingRow extends StatelessWidget {
   final Booking booking;
   final VoidCallback onChanged;
 
+  Future<String?> _askRejectionReason(BuildContext context) {
+    final form = GlobalKey<FormState>();
+    var reason = '';
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Reject booking?'),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            decoration: const InputDecoration(labelText: 'Reason'),
+            maxLength: 300,
+            maxLines: 3,
+            onChanged: (value) => reason = value.trim(),
+            validator: (_) => reason.length < 3 ? 'Enter a reason' : null,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState?.validate() == true) {
+                Navigator.of(context).pop(reason);
+              }
+            },
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pending = booking.status.toUpperCase() == 'PENDING';
@@ -928,7 +961,9 @@ class _BookingRow extends StatelessWidget {
           ),
           if (pending) ...[
             const SizedBox(height: Tokens.space3),
-            Row(
+            Wrap(
+              spacing: Tokens.space2,
+              runSpacing: Tokens.space2,
               children: [
                 _Action(
                   label: 'Approve',
@@ -950,16 +985,18 @@ class _BookingRow extends StatelessWidget {
                     }
                   },
                 ),
-                const SizedBox(width: Tokens.space2),
                 _Action(
                   label: 'Reject',
                   icon: Icons2.close,
                   destructive: true,
                   onTap: () async {
+                    final reason = await _askRejectionReason(context);
+                    if (reason == null || !context.mounted) return;
                     try {
                       await AppServices.instance.admin.markBooking(
                         booking.id,
                         status: 'rejected',
+                        reason: reason,
                       );
                       if (context.mounted) {
                         showMessage(context, 'Booking rejected.');

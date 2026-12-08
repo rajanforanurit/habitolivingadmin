@@ -327,6 +327,7 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
               ),
               const SizedBox(height: Tokens.space3),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _useCustom ? '__custom' : _category,
                 decoration: const InputDecoration(labelText: 'Category'),
                 items: [

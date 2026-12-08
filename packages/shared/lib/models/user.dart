@@ -93,6 +93,7 @@ class AuthIdentity {
     required this.user,
     required this.societies,
     this.activeSocietyId,
+    this.permissions,
   });
 
   factory AuthIdentity.fromJson(Map<String, dynamic> json) {
@@ -102,12 +103,17 @@ class AuthIdentity {
         json['societies'],
       ).map(SocietyMembership.fromJson).toList(growable: false),
       activeSocietyId: asStringOrNull(json['activeSocietyId']),
+      permissions: switch (json['permissions']) {
+        final List<Object?> values => values.whereType<String>().toSet(),
+        _ => null,
+      },
     );
   }
 
   final AppUser user;
   final List<SocietyMembership> societies;
   final String? activeSocietyId;
+  final Set<String>? permissions;
 
   SocietyMembership? get activeMembership {
     if (societies.isEmpty) return null;

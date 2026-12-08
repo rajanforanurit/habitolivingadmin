@@ -193,6 +193,8 @@ class _AdminShellState extends State<AdminShell> with TabHost<AdminShell> {
     ComplaintsTab(),
   ];
 
+  static const _tabOrder = [0, 1, 3, 4, 2];
+
   static const _destinations = <NavDestination>[
     NavDestination(
       icon: Icons2.monitoring,
@@ -225,9 +227,9 @@ class _AdminShellState extends State<AdminShell> with TabHost<AdminShell> {
   Widget build(BuildContext context) {
     return IncomingCallOverlay(
       child: RoleShell(
-        index: _index,
-        onSelected: _select,
-        destinations: _destinations,
+        index: _tabOrder.indexOf(_index),
+        onSelected: (position) => _select(_tabOrder[position]),
+        destinations: [for (final tab in _tabOrder) _destinations[tab]],
         child: IndexedStack(
           index: _index,
           children: [

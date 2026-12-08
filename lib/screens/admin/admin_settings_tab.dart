@@ -8,13 +8,13 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import '../change_password_screen.dart';
 import '../documents_screen.dart';
-import '../emergency_screen.dart';
 import '../lost_found_screen.dart';
 import '../audit_log_screen.dart';
 import '../notifications_inbox_screen.dart';
 import '../settings_screen.dart';
 import 'gates_screen.dart';
 import 'guards_screen.dart';
+import 'maids_screen.dart';
 import '../calls/call_contacts_screen.dart';
 import 'community_moderation_screen.dart';
 import 'emergency_alarms_screen.dart';
@@ -38,16 +38,36 @@ class AdminSettingsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final session = AppServices.instance.session;
     final name = session.displayName;
+    final permissions = session.identity?.permissions;
+
+    Widget protectedRow({
+      required String title,
+      required String subtitle,
+      required IconData icon,
+      required String permission,
+      required WidgetBuilder page,
+    }) {
+      final allowed = permissions?.contains(permission) ?? true;
+      return ListRow(
+        title: title,
+        subtitle: allowed ? subtitle : 'Restricted by your society role',
+        icon: icon,
+        trailing: allowed ? null : const Icon(Icons.lock_outline, size: 18),
+        onTap: allowed
+            ? () => Navigator.of(context).push(MaterialPageRoute(builder: page))
+            : null,
+      );
+    }
 
     return AppScaffold(
       title: 'Settings',
-      subtitle: 'Your society',
+      subtitle: session.societyName,
       showBack: false,
       body: ListView(
         padding: const EdgeInsets.only(bottom: Tokens.space8),
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: _ProfileCard(
               name: name,
               email: currentIdentity()?.user.email ?? '',
@@ -59,10 +79,13 @@ class AdminSettingsTab extends StatelessWidget {
           ),
 
           const SizedBox(height: Tokens.space6),
-          const SectionLabel('Building'),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
+            child: SectionLabel('Building'),
+          ),
           const SizedBox(height: Tokens.space2),
           Panel(
-            margin: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            margin: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Column(
               children: [
                 ListRow(
@@ -77,13 +100,12 @@ class AdminSettingsTab extends StatelessWidget {
                   ),
                 ),
                 const Hairline(),
-                ListRow(
+                protectedRow(
                   title: 'Roles and permissions',
                   subtitle: 'What each role can do',
                   icon: Icons2.roles,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const RolesScreen()),
-                  ),
+                  permission: 'role:manage',
+                  page: (_) => const RolesScreen(),
                 ),
                 const Hairline(),
                 ListRow(
@@ -114,6 +136,15 @@ class AdminSettingsTab extends StatelessWidget {
                 ),
                 const Hairline(),
                 ListRow(
+                  title: 'Maid management',
+                  subtitle: 'Domestic worker profiles and flat assignments',
+                  icon: Icons.people_outline_rounded,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const MaidsScreen()),
+                  ),
+                ),
+                const Hairline(),
+                ListRow(
                   title: 'Amenities',
                   subtitle: 'Gym, clubhouse, pool — and bookings',
                   icon: Icons2.amenities,
@@ -126,10 +157,13 @@ class AdminSettingsTab extends StatelessWidget {
           ),
 
           const SizedBox(height: Tokens.space6),
-          const SectionLabel('Safety and communication'),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
+            child: SectionLabel('Safety and communication'),
+          ),
           const SizedBox(height: Tokens.space2),
           Panel(
-            margin: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            margin: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Column(
               children: [
                 ListRow(
@@ -163,25 +197,25 @@ class AdminSettingsTab extends StatelessWidget {
                   ),
                 ),
                 const Hairline(),
-                ListRow(
+                protectedRow(
                   title: 'Platform',
                   subtitle: 'Sign-ins and access errors in your society',
                   icon: Icons2.monitoring,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const PlatformMonitorScreen(),
-                    ),
-                  ),
+                  permission: 'platform:read',
+                  page: (_) => const PlatformMonitorScreen(),
                 ),
               ],
             ),
           ),
 
           const SizedBox(height: Tokens.space6),
-          const SectionLabel('Shared'),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
+            child: SectionLabel('Shared'),
+          ),
           const SizedBox(height: Tokens.space2),
           Panel(
-            margin: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            margin: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Column(
               children: [
                 ListRow(
@@ -217,10 +251,13 @@ class AdminSettingsTab extends StatelessWidget {
           ),
 
           const SizedBox(height: Tokens.space6),
-          const SectionLabel('Community'),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
+            child: SectionLabel('Community'),
+          ),
           const SizedBox(height: Tokens.space2),
           Panel(
-            margin: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            margin: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Column(
               children: [
                 ListRow(
@@ -278,31 +315,33 @@ class AdminSettingsTab extends StatelessWidget {
           ),
 
           const SizedBox(height: Tokens.space6),
-          const SectionLabel('On site'),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
+            child: SectionLabel('On site'),
+          ),
           const SizedBox(height: Tokens.space2),
           Panel(
-            margin: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            margin: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Column(
               children: [
-                ListRow(
+                protectedRow(
                   title: 'Audit log',
                   subtitle: 'Everything that happened, with names',
                   icon: Icons2.audit,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AuditLogScreen(
-                        fetch: AppServices.instance.admin.auditLogs,
-                      ),
-                    ),
+                  permission: 'audit:read',
+                  page: (_) => AuditLogScreen(
+                    fetch: AppServices.instance.admin.auditLogs,
                   ),
                 ),
                 const Hairline(),
                 ListRow(
                   title: 'Emergency numbers',
-                  subtitle: 'One tap to call',
+                  subtitle: 'Society emergency contacts',
                   icon: Icons2.emergency,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const EmergencyScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const EmergencyContactsScreen(),
+                    ),
                   ),
                 ),
                 const Hairline(),
@@ -362,7 +401,6 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Panel(
       onTap: onTap,
-      color: Tokens.accent,
       child: Row(
         children: [
           InitialsAvatar(name: name, size: 44),
@@ -379,7 +417,7 @@ class _ProfileCard extends StatelessWidget {
                     fontFamily: Tokens.fontFamily,
                     fontSize: Tokens.typeBase,
                     fontWeight: FontWeight.w600,
-                    color: Tokens.accentOn,
+                    color: Tokens.ink,
                   ),
                 ),
                 SizedBox(height: 2),
@@ -393,7 +431,7 @@ class _ProfileCard extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: Tokens.fontFamily,
                     fontSize: Tokens.typeXs,
-                    color: Tokens.accentOn.withValues(alpha: 0.75),
+                    color: Tokens.inkMuted,
                   ),
                 ),
                 SizedBox(height: Tokens.space1),
@@ -403,7 +441,7 @@ class _ProfileCard extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: Tokens.accentOn.withValues(alpha: 0.16),
+                    color: Tokens.surfaceAlt,
                     borderRadius: BorderRadius.circular(Tokens.radiusFull),
                   ),
                   child: Text(
@@ -413,14 +451,14 @@ class _ProfileCard extends StatelessWidget {
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       letterSpacing: 0.5,
-                      color: Tokens.accentOn,
+                      color: Tokens.ink,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          AppIcon(Icons2.forward, size: IconSize.row, color: Tokens.accentOn),
+          AppIcon(Icons2.forward, size: IconSize.row, color: Tokens.ink),
         ],
       ),
     );

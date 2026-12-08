@@ -196,7 +196,7 @@ class _ListingListState extends State<_ListingList> {
   bool _hasMore = true;
   bool _loading = false;
   bool _initial = true;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -244,7 +244,7 @@ class _ListingListState extends State<_ListingList> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = e;
         _initial = false;
       });
     } finally {
@@ -435,14 +435,15 @@ class _CategoriesTabState extends State<_CategoriesTab> {
               ),
               TextButton.icon(
                 onPressed: () async {
-                  final name = await showDialog<String>(
+                  final category = await showDialog<(String, String)>(
                     context: context,
                     builder: (_) => const _CategoryDialog(),
                   );
-                  if (name == null || name.trim().isEmpty) return;
+                  if (category == null || !context.mounted) return;
                   try {
                     await AppServices.instance.admin.createCategory(
-                      name: name.trim(),
+                      name: category.$1,
+                      slug: category.$2,
                     );
                     if (context.mounted) {
                       showMessage(context, 'Category added.');
@@ -470,10 +471,7 @@ class _CategoriesTabState extends State<_CategoriesTab> {
                 return const LoadingList();
               }
               if (snapshot.hasError) {
-                return ErrorState(
-                  message: '${snapshot.error}',
-                  onRetry: _reload,
-                );
+                return ErrorState(message: snapshot.error!, onRetry: _reload);
               }
               final items = snapshot.data ?? <Map<String, dynamic>>[];
               if (items.isEmpty) {
@@ -548,7 +546,23 @@ class _CategoryDialog extends StatefulWidget {
 }
 
 class _CategoryDialogState extends State<_CategoryDialog> {
+  final _form = GlobalKey<FormState>();
   final _controller = TextEditingController();
+
+  void _submit() {
+    if (_form.currentState?.validate() != true) return;
+    final name = _controller.text.trim();
+    final normalized = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final slug = normalized.length >= 2
+        ? normalized
+        : 'category-${name.runes.map((rune) => rune.toRadixString(36)).join('-')}';
+    Navigator.of(
+      context,
+    ).pop((name, slug.length <= 40 ? slug : slug.substring(0, 40)));
+  }
 
   @override
   void dispose() {
@@ -560,16 +574,25 @@ class _CategoryDialogState extends State<_CategoryDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: Tokens.surface,
+      scrollable: true,
       title: const Text('New category'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(
-          labelText: 'Name',
-          hintText: 'Furniture',
+      content: Form(
+        key: _form,
+        child: TextFormField(
+          controller: _controller,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Name',
+            hintText: 'Furniture',
+          ),
+          validator: (value) {
+            final length = value?.trim().length ?? 0;
+            return length < 2 || length > 60
+                ? 'Enter 2 to 60 characters'
+                : null;
+          },
+          onFieldSubmitted: (_) => _submit(),
         ),
-        onSubmitted: (_) => Navigator.of(context).pop(_controller.text.trim()),
       ),
       actions: [
         TextButton(
@@ -577,7 +600,7 @@ class _CategoryDialogState extends State<_CategoryDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
+          onPressed: _submit,
           style: FilledButton.styleFrom(backgroundColor: Tokens.accent),
           child: const Text('Add'),
         ),
@@ -643,7 +666,7 @@ class _ReportsTabState extends State<_ReportsTab> {
               }
               if (snapshot.hasError) {
                 return ErrorState(
-                  message: '${snapshot.error}',
+                  message: snapshot.error!,
                   onRetry: () => setState(() => _revision++),
                 );
               }

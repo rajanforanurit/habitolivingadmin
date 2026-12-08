@@ -51,7 +51,7 @@ class FutureBody<T> extends StatefulWidget {
 class _FutureBodyState<T> extends State<FutureBody<T>> {
   T? _data;
   bool _has = false;
-  String? _error;
+  Object? _error;
   bool _loading = true;
   final List<void Function()> _subs = [];
 
@@ -89,7 +89,7 @@ class _FutureBodyState<T> extends State<FutureBody<T>> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = friendlyError(e);
+        _error = e;
         _loading = false;
       });
     }
@@ -167,7 +167,7 @@ class _PagedBodyState<T> extends State<PagedBody<T>> {
   bool _hasMore = true;
   bool _loading = false;
   bool _initial = true;
-  String? _error;
+  Object? _error;
   final List<void Function()> _subs = [];
 
   @override
@@ -218,7 +218,7 @@ class _PagedBodyState<T> extends State<PagedBody<T>> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = friendlyError(e);
+        _error = e;
         _initial = false;
       });
     } finally {

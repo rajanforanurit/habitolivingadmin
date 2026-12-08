@@ -34,6 +34,7 @@ class _GuardsScreenState extends State<GuardsScreen> {
       title: 'Guards',
       subtitle: 'Who watches the gates',
       floatingAction: FloatingActionButton(
+        tooltip: 'Add guard',
         onPressed: () async {
           final created = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => const GuardCreateScreen()),
@@ -52,7 +53,7 @@ class _GuardsScreenState extends State<GuardsScreen> {
             return const LoadingList();
           }
           if (snapshot.hasError) {
-            return ErrorState(message: '${snapshot.error}', onRetry: _reload);
+            return ErrorState(message: snapshot.error!, onRetry: _reload);
           }
           final items = snapshot.data ?? const <Guard>[];
           if (items.isEmpty) {
@@ -172,13 +173,18 @@ class _Card extends StatelessWidget {
                       : 'Deactivate ${guard.name}?',
                   message: inactive
                       ? 'They are already inactive. Removing deletes their gate assignment.'
-                      : 'Their sessions are revoked immediately and the gate assignment is cleared.',
+                      : 'This guard will lose access to this society.',
                   confirmLabel: inactive ? 'Remove' : 'Deactivate',
                   destructive: true,
                 );
                 if (!ok || !context.mounted) return;
                 try {
-                  await AppServices.instance.admin.deactivateGuard(guard.id);
+                  final admin = AppServices.instance.admin;
+                  if (inactive) {
+                    await admin.removeGuard(guard.id);
+                  } else {
+                    await admin.deactivateGuard(guard.id);
+                  }
                   onChanged();
                   if (context.mounted) {
                     showMessage(
@@ -254,6 +260,7 @@ class _EditGuardDialogState extends State<_EditGuardDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: Tokens.surface,
+      scrollable: true,
       title: const Text('Edit guard'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

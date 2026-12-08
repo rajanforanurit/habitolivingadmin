@@ -122,7 +122,7 @@ class _PagedListState<T> extends State<PagedList<T>> {
   Widget build(BuildContext context) {
     if (_firstLoad && _loading) return LoadingList();
     if (_error != null && _items.isEmpty) {
-      return ErrorState(message: '$_error', onRetry: _reload);
+      return ErrorState(message: _error!, onRetry: _reload);
     }
     if (_items.isEmpty && !_loading) {
       return EmptyState(

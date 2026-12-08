@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import 'package:habitoliving_shared/services/api_client.dart';
 import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
@@ -75,6 +76,7 @@ class _NotificationPreferencesScreenState
 
   bool _loading = true;
   bool _saving = false;
+  Object? _loadError;
   String? _error;
 
   @override
@@ -84,8 +86,12 @@ class _NotificationPreferencesScreenState
   }
 
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadError = null;
+    });
     try {
-      final profile = await AppServices.instance.resident.profile();
+      final profile = await AppServices.instance.admin.accountProfile();
       final stored = asMapOrNull(profile['notificationPrefs']);
       if (!mounted) return;
       setState(() {
@@ -101,7 +107,7 @@ class _NotificationPreferencesScreenState
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _loadError = e;
         _loading = false;
       });
     }
@@ -113,7 +119,7 @@ class _NotificationPreferencesScreenState
       _error = null;
     });
     try {
-      await AppServices.instance.resident.saveNotificationPreferences(
+      await AppServices.instance.admin.saveOwnNotificationPreferences(
         Map<String, bool>.from(_prefs),
       );
       if (!mounted) return;
@@ -123,7 +129,9 @@ class _NotificationPreferencesScreenState
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _error = '$e';
+        _error = e is ApiException && e.code == 'ROUTE_NOT_FOUND'
+            ? 'Saving notification preferences requires a backend update.'
+            : '$e';
       });
     }
   }
@@ -133,10 +141,10 @@ class _NotificationPreferencesScreenState
     if (_loading) {
       return const AppScaffold(title: 'Notifications', body: LoadingList());
     }
-    if (_error != null && _prefs.values.every((v) => v)) {
+    if (_loadError != null) {
       return AppScaffold(
         title: 'Notifications',
-        body: ErrorState(message: _error!, onRetry: _load),
+        body: ErrorState(message: _loadError!, onRetry: _load),
       );
     }
     return AppScaffold(
@@ -156,6 +164,14 @@ class _NotificationPreferencesScreenState
           bottom: kScreenBottomPadding,
         ),
         children: [
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Tokens.space3),
+              child: Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           for (var i = 0; i < _labels.length; i++) ...[
             ListRow(
               title: _labels[i].$2,

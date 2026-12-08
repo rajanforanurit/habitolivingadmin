@@ -20,6 +20,10 @@ dependencies:
 
   image_picker: ^1.1.2
   file_picker: ^10.1.2
+  mime: ^2.1.0
+  # Camera/gallery captures are compressed before upload so a 5 MB photo
+  # becomes ~100 KB without visible quality loss.
+  flutter_image_compress: ^2.3.0
 
   firebase_core: ^3.6.0
   firebase_messaging: ^15.1.3

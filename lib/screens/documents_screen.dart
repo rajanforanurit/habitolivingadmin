@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
-import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/models/resident.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/services/format.dart';
@@ -28,8 +27,8 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: 'Documents',
-      subtitle: 'Your files, and what the society publishes',
-      floatingAction: _scope == 'SOCIETY'
+      subtitle: 'Society and flat records',
+      floatingAction: _scope == 'FLAT'
           ? null
           : FloatingActionButton(
               onPressed: _upload,
@@ -46,7 +45,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               children: [
                 for (final s in const [
                   ('ALL', 'All'),
-                  ('PERSONAL', 'Mine'),
+                  ('FLAT', 'Flat'),
                   ('SOCIETY', 'Society'),
                 ])
                   Padding(
@@ -63,26 +62,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
           Expanded(
             child: PagedList<DocumentRecord>(
               key: ValueKey('$_scope-$_revision'),
-              fetch: (page) async {
-                final all = await AppServices.instance.resident.documents(
-                  page: page,
-                  limit: 30,
-                );
-                if (_scope == 'ALL') return all;
-                return PageResult(
-                  items: all.items
-                      .where((d) => d.scope.toUpperCase() == _scope)
-                      .toList(growable: false),
-                  page: all.page,
-                  limit: all.limit,
-                  total: all.total,
-                  totalPages: all.totalPages,
-                );
-              },
+              fetch: (page) => AppServices.instance.admin.documents(
+                page: page,
+                scope: _scope == 'ALL' ? null : _scope,
+              ),
               emptyTitle: 'No documents',
-              emptyMessage: _scope == 'SOCIETY'
-                  ? 'The committee has not published anything yet.'
-                  : 'Upload a lease, an ID or a society NOC and it appears here.',
+              emptyMessage:
+                  'Documents uploaded by the society office appear here.',
               emptyIcon: Icons2.documents,
               itemBuilder: (context, d, _) => ListRow(
                 title: d.title,
@@ -97,16 +83,15 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     MetaTag(d.scope),
-                    if (d.scope.toUpperCase() != 'SOCIETY')
-                      IconButton(
-                        tooltip: 'Delete document',
-                        icon: AppIcon(
-                          Icons2.delete,
-                          size: IconSize.row,
-                          color: Tokens.inkFaint,
-                        ),
-                        onPressed: () => _delete(d),
+                    IconButton(
+                      tooltip: 'Delete document',
+                      icon: AppIcon(
+                        Icons2.delete,
+                        size: IconSize.row,
+                        color: Tokens.inkFaint,
                       ),
+                      onPressed: () => _delete(d),
+                    ),
                   ],
                 ),
               ),
@@ -131,10 +116,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       final fileId = await AppServices.instance.media.upload(
         doc,
         purpose: UploadPurpose.document,
+        visibility: 'SOCIETY',
       );
-      await AppServices.instance.resident.addDocument(
+      await AppServices.instance.admin.createDocument(
         title: title.trim(),
-        category: 'PERSONAL',
+        category: 'OTHER',
         fileId: fileId,
       );
       if (!mounted) return;
@@ -150,13 +136,13 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       context,
       title: 'Delete this document?',
       message:
-          '“${d.title}” will be removed from your files. This cannot be undone.',
+          '“${d.title}” will be removed from the society’s records. This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
     );
     if (!ok || !mounted) return;
     try {
-      await AppServices.instance.resident.deleteDocument(d.id);
+      await AppServices.instance.admin.deleteDocument(d.id);
       if (!mounted) return;
       showMessage(context, 'Document deleted.');
       setState(() => _revision++);

@@ -19,85 +19,14 @@ class GatesScreen extends StatefulWidget {
 class _GatesScreenState extends State<GatesScreen> {
   int _revision = 0;
 
-  static const _types = <(String, String)>[
-    ('MAIN', 'Main'),
-    ('SERVICE', 'Service'),
-    ('VISITOR', 'Visitor'),
-    ('DELIVERY', 'Delivery'),
-    ('EMERGENCY', 'Emergency'),
-  ];
-
   Future<void> _add() async {
-    final name = TextEditingController();
-    var type = 'MAIN';
-    final result = await showDialog<(String, String)>(
+    final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          backgroundColor: Tokens.surface,
-          title: const Text('New gate'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: name,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(
-                  labelText: 'Name',
-                  hintText: 'Main gate',
-                ),
-              ),
-              const SizedBox(height: Tokens.space4),
-              Wrap(
-                spacing: Tokens.space2,
-                runSpacing: Tokens.space2,
-                children: [
-                  for (final (value, label) in _types)
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: value == type,
-                      selectedColor: Tokens.accentTint,
-                      onSelected: (_) => setLocal(() => type = value),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Tokens.accent),
-              onPressed: () {
-                final n = name.text.trim();
-                if (n.isEmpty) {
-                  showMessage(ctx, 'Give the gate a name.', error: true);
-                  return;
-                }
-                Navigator.of(ctx).pop((n, type));
-              },
-              child: const Text('Add gate'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const _AddGateDialog(),
     );
-    name.dispose();
-    if (result == null) return;
-    try {
-      await AppServices.instance.admin.createGate(
-        name: result.$1,
-        type: result.$2,
-      );
-      if (!mounted) return;
-      showMessage(context, 'Gate added.');
-      setState(() => _revision++);
-    } catch (e) {
-      if (mounted) showMessage(context, friendlyError(e), error: true);
-    }
+    if (!mounted || saved != true) return;
+    showMessage(context, 'Gate added.');
+    setState(() => _revision++);
   }
 
   Future<void> _delete(Gate gate) async {
@@ -163,6 +92,122 @@ class _GatesScreenState extends State<GatesScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AddGateDialog extends StatefulWidget {
+  const _AddGateDialog();
+
+  @override
+  State<_AddGateDialog> createState() => _AddGateDialogState();
+}
+
+class _AddGateDialogState extends State<_AddGateDialog> {
+  static const _types = {
+    'MAIN': 'Main',
+    'SERVICE': 'Service',
+    'VISITOR': 'Visitor',
+    'DELIVERY': 'Delivery',
+    'EMERGENCY': 'Emergency',
+  };
+
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  String _type = 'MAIN';
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_saving || !_form.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await AppServices.instance.admin.createGate(
+        name: _name.text.trim(),
+        type: _type,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _error = friendlyError(error);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: !_saving,
+      child: AlertDialog(
+        backgroundColor: Tokens.surface,
+        scrollable: true,
+        title: const Text('New gate'),
+        content: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _name,
+                readOnly: _saving,
+                textCapitalization: TextCapitalization.words,
+                textInputAction: TextInputAction.done,
+                decoration: const InputDecoration(
+                  labelText: 'Gate name',
+                  hintText: 'Main gate',
+                ),
+                validator: (value) {
+                  final name = value?.trim() ?? '';
+                  if (name.isEmpty) return 'Enter a gate name';
+                  if (name.length > 100) return 'Use 100 characters or fewer';
+                  return null;
+                },
+              ),
+              const SizedBox(height: Tokens.space4),
+              DropdownButtonFormField<String>(
+                initialValue: _type,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Gate type'),
+                items: [
+                  for (final entry in _types.entries)
+                    DropdownMenuItem(
+                      value: entry.key,
+                      child: Text(entry.value),
+                    ),
+                ],
+                onChanged: _saving ? null : (value) => _type = value ?? _type,
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: Tokens.space3),
+                Text(_error!, style: TextStyle(color: Tokens.danger)),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _saving ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _saving ? null : _submit,
+            child: Text(_saving ? 'Adding…' : 'Add gate'),
+          ),
+        ],
       ),
     );
   }

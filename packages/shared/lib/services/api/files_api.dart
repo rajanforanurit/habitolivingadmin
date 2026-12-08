@@ -13,13 +13,13 @@ class FilesApi {
     required String fileName,
     required String purpose,
     String mimeType = 'application/octet-stream',
+    String visibility = 'PRIVATE',
   }) async {
     final data = await _api.upload(
-      '/files',
+      '/files?purpose=${Uri.encodeQueryComponent(purpose)}&visibility=${Uri.encodeQueryComponent(visibility)}',
       bytes: bytes,
       fileName: fileName,
       mimeType: mimeType,
-      extra: {'purpose': purpose},
     );
     final map = asMap(data);
     final id = asStringOrNull(map['id'] ?? at(map['file'], 'id'));

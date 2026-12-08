@@ -48,6 +48,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
       title: 'Notices',
       subtitle: 'Draft, publish, retract',
       floatingAction: FloatingActionButton(
+        tooltip: 'New notice',
         onPressed: () async {
           final ok = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => const NoticeEditScreen()),
@@ -94,7 +95,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                 }
                 if (snapshot.hasError) {
                   return ErrorState(
-                    message: '${snapshot.error}',
+                    message: snapshot.error!,
                     onRetry: _reload,
                   );
                 }

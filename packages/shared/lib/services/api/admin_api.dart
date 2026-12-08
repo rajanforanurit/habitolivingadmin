@@ -515,7 +515,11 @@ class AdminApi {
   }
 
   Future<void> deactivateGuard(String id) async {
-    await _api.post('/admin/guards/$id/deactivate');
+    await updateGuard(id, {'status': 'INACTIVE'});
+  }
+
+  Future<void> removeGuard(String id) async {
+    await _api.delete('/admin/guards/$id');
   }
 
   Future<PageResult<SocietyVehicle>> vehicles({
@@ -594,18 +598,12 @@ class AdminApi {
 
   Future<Staff> createStaff({
     required String name,
-    required String type,
-    String? phone,
-    String? shift,
+    required String staffType,
+    required String mobile,
   }) async {
     final data = await _api.post(
       '/admin/staff',
-      body: {
-        'name': name,
-        'type': type,
-        if (phone != null && phone.isNotEmpty) 'phone': phone,
-        if (shift != null && shift.isNotEmpty) 'shift': shift,
-      },
+      body: {'name': name, 'staffType': staffType, 'mobile': mobile},
     );
     return Staff.fromJson(reqMap(data, field: 'staff'));
   }
@@ -934,8 +932,24 @@ class AdminApi {
     return PageResult.from(data, _api.lastMeta, Booking.fromJson);
   }
 
-  Future<void> markBooking(String id, {required String status}) async {
-    await _api.post('/admin/amenities/bookings/$id/${status.toLowerCase()}');
+  Future<void> markBooking(
+    String id, {
+    required String status,
+    String? reason,
+  }) async {
+    final action = switch (status.toLowerCase()) {
+      'approved' => 'approve',
+      'rejected' => 'reject',
+      _ => throw ArgumentError.value(
+        status,
+        'status',
+        'Expected approved or rejected',
+      ),
+    };
+    await _api.post(
+      '/admin/amenities/bookings/$id/$action',
+      body: {if (reason != null) 'reason': reason},
+    );
   }
 
   Future<List<Map<String, dynamic>>> marketplaceCategories() async {
@@ -944,11 +958,11 @@ class AdminApi {
 
   Future<Map<String, dynamic>> createCategory({
     required String name,
-    String? icon,
+    required String slug,
   }) async {
     final data = await _api.post(
       '/admin/marketplace/categories',
-      body: {'name': name, if (icon != null && icon.isNotEmpty) 'icon': icon},
+      body: {'name': name, 'slug': slug},
     );
     return reqMap(data, field: 'category');
   }
@@ -995,10 +1009,7 @@ class AdminApi {
     String id, {
     required String decision,
   }) async {
-    await _api.post(
-      '/admin/marketplace/listings/reports/$id/resolve',
-      body: {'decision': decision},
-    );
+    await _resolveListingReport('marketplace', id, decision);
   }
 
   Future<PageResult<PropertyListing>> propertyListings({
@@ -1037,10 +1048,23 @@ class AdminApi {
     String id, {
     required String decision,
   }) async {
-    await _api.post(
-      '/admin/property/listings/reports/$id/resolve',
-      body: {'decision': decision},
-    );
+    await _resolveListingReport('property', id, decision);
+  }
+
+  Future<void> _resolveListingReport(
+    String section,
+    String id,
+    String decision,
+  ) async {
+    try {
+      await _api.post(
+        '/admin/$section/listings/reports/$id/resolve',
+        body: {'decision': decision},
+      );
+    } on ApiException catch (error) {
+      if (error.code != 'ROUTE_NOT_FOUND') rethrow;
+      throw ApiException('Resolving reports requires a backend update.');
+    }
   }
 
   Future<PageResult<AdminNotice>> notices({
@@ -1205,12 +1229,44 @@ class AdminApi {
     await _api.delete('/admin/blocks/$id');
   }
 
-  Future<List<DocumentRecord>> documents({String? scope}) async {
+  Future<Map<String, dynamic>> accountProfile() async {
+    final data = reqMap(await _api.get('/auth/me'), field: 'account');
+    return reqMap(data['user'], field: 'profile');
+  }
+
+  Future<void> updateOwnProfile(Map<String, dynamic> body) async {
+    await _api.patch('/auth/profile', body: body);
+  }
+
+  Future<void> saveOwnNotificationPreferences(Map<String, bool> prefs) async {
+    await _api.put('/auth/notification-preferences', body: prefs);
+  }
+
+  Future<PageResult<LostFoundItem>> lostAndFound({
+    int page = 1,
+    String? type,
+  }) async {
+    final data = await _api.get(
+      '/admin/security/lost-found',
+      query: {'page': '$page', if (type != null) 'type': type},
+    );
+    return PageResult.from(data, _api.lastMeta, LostFoundItem.fromJson);
+  }
+
+  // ------------------------------------------------------------- documents
+
+  Future<PageResult<DocumentRecord>> documents({
+    String? scope,
+    int page = 1,
+  }) async {
     final data = await _api.get(
       '/admin/documents',
-      query: {if (scope != null && scope.isNotEmpty) 'scope': scope},
+      query: {
+        'page': '$page',
+        if (scope != null && scope.isNotEmpty) 'scope': scope,
+      },
     );
-    return asMapList(data).map(DocumentRecord.fromJson).toList(growable: false);
+    return PageResult.from(data, _api.lastMeta, DocumentRecord.fromJson);
   }
 
   Future<DocumentRecord> createDocument({
@@ -1284,8 +1340,8 @@ class AdminApi {
     required String status,
     String? note,
   }) async {
-    await _api.post(
-      '/admin/complaints/$id/status',
+    await _api.patch(
+      '/admin/complaints/$id',
       body: {
         'status': status,
         if (note != null && note.isNotEmpty) 'note': note,
@@ -1293,8 +1349,25 @@ class AdminApi {
     );
   }
 
+  Future<List<ComplaintComment>> complaintComments(String id) async {
+    final data = reqMap(
+      await _api.get('/admin/complaints/$id'),
+      field: 'complaint',
+    );
+    return asMapList(data['comments'])
+        .map((comment) {
+          return ComplaintComment.fromJson({
+            ...comment,
+            if (comment['authorRole'] == 'RESIDENT' &&
+                comment['authorName'] == null)
+              'authorName': 'Resident',
+          });
+        })
+        .toList(growable: false);
+  }
+
   Future<void> commentOnComplaint(String id, String body) async {
-    await _api.post('/admin/complaints/$id/comments', body: {'body': body});
+    await _api.post('/admin/complaints/$id/comments', body: {'message': body});
   }
 
   Future<Map<String, dynamic>> complaintReportsSummary() async {

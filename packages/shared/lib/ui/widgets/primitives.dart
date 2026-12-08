@@ -12,24 +12,85 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontFamily: Tokens.fontFamily,
-              fontSize: Tokens.typeXs,
-              height: 1.3,
-              fontWeight: FontWeight.w600,
-              color: Tokens.inkFaint,
+    final heading = Text(
+      text,
+      style: TextStyle(
+        fontFamily: Tokens.fontFamily,
+        fontSize: 18,
+        letterSpacing: -.5,
+        height: 1.25,
+        fontWeight: FontWeight.w600,
+        color: Tokens.ink,
+      ),
+    );
+    if (trailing == null) return heading;
+    if (MediaQuery.textScalerOf(context).scale(14) > 20) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [heading, trailing!],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          Expanded(child: heading),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * .52),
+            child: trailing!,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact filter surface within a full-height touch target.
+class CompactFilterChip extends StatelessWidget {
+  const CompactFilterChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(Tokens.radiusFull),
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
+        child: Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: selected ? Tokens.accent : Tokens.surface,
+              borderRadius: BorderRadius.circular(Tokens.radiusFull),
+              border: Border.all(
+                color: selected ? Tokens.accent : Tokens.lineStrong,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeXs,
+                fontWeight: FontWeight.w600,
+                color: selected ? Tokens.accentOn : Tokens.inkMuted,
+              ),
             ),
           ),
         ),
-        ?trailing,
-      ],
-    );
-  }
+      ),
+    ),
+  );
 }
 
 class DetailRow extends StatelessWidget {
@@ -145,13 +206,12 @@ class ListRow extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style:
                       titleStyle ??
                       TextStyle(
                         fontFamily: Tokens.fontFamily,
                         fontSize: Tokens.typeBase,
+                        fontWeight: FontWeight.w500,
                         height: 1.3,
                         color: Tokens.ink,
                       ),
@@ -160,8 +220,6 @@ class ListRow extends StatelessWidget {
                   SizedBox(height: 2),
                   Text(
                     subtitle!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontFamily: Tokens.fontFamily,
                       fontSize: Tokens.typeSm,
@@ -188,7 +246,7 @@ class ListRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: content,
       ),
     );
@@ -291,7 +349,8 @@ class Panel extends StatelessWidget {
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? Tokens.surfaceAlt,
+        color: color ?? Tokens.surface,
+        boxShadow: Tokens.paperShadow,
         borderRadius: BorderRadius.circular(radius),
       ),
       child: child,
@@ -399,34 +458,38 @@ class AppSwitch extends StatelessWidget {
     return Semantics(
       toggled: value,
       enabled: enabled,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Tokens.radiusFull),
         onTap: enabled ? () => onChanged!(!value) : null,
         child: SizedBox(
-          width: 44,
-          height: 32,
+          width: 48,
+          height: 48,
           child: Center(
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: Tokens.motionFast),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: Tokens.motionFast),
               curve: Curves.easeOut,
               width: 36,
               height: 22,
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: active ? Tokens.accent : Tokens.surfaceSunken,
+                color: active
+                    ? Tokens.brand
+                    : (value ? Tokens.lineStrong : Tokens.surfaceSunken),
                 borderRadius: BorderRadius.circular(Tokens.radiusFull),
                 border: Border.all(
                   color: active
-                      ? Tokens.accent
+                      ? Tokens.brand
                       : (enabled ? Tokens.lineStrong : Tokens.line),
                 ),
               ),
               child: AnimatedAlign(
-                duration: const Duration(milliseconds: Tokens.motionFast),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: Tokens.motionFast),
                 curve: Curves.easeOut,
-                alignment: active
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft,
+                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
                 child: Container(
                   width: 16,
                   height: 16,
@@ -452,6 +515,7 @@ InputDecoration appFieldDecoration({
   bool multiline = false,
 }) => InputDecoration(
   labelText: label,
+  floatingLabelBehavior: FloatingLabelBehavior.always,
   hintText: hint,
   alignLabelWithHint: multiline,
   filled: true,

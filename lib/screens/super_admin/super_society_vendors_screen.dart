@@ -67,7 +67,7 @@ class _SuperSocietyVendorsScreenState extends State<SuperSocietyVendorsScreen> {
             return const LoadingList();
           }
           if (snapshot.hasError) {
-            return ErrorState(message: '${snapshot.error}', onRetry: _reload);
+            return ErrorState(message: snapshot.error!, onRetry: _reload);
           }
           final items = snapshot.data?.items ?? const <Vendor>[];
           if (items.isEmpty) {

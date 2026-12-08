@@ -19,6 +19,7 @@ class RealtimeEvent {
 class Events {
   Events._();
 
+  static const ready = 'ready';
   static const notification = 'notification:new';
   static const residentRequested = 'resident:requested';
   static const residentApproved = 'resident:approved';
@@ -31,6 +32,7 @@ class Events {
   static const visitorOverstay = 'visitor:overstay';
   static const deliveryArrived = 'delivery:arrived';
   static const deliveryDecision = 'delivery:decision';
+  static const domesticHelpRosterChanged = 'domestic-help:roster-changed';
   static const chatMessage = 'chat:message';
   static const emergencyAlert = 'emergency:alert';
   static const approvalUpdated = 'approval:updated';
@@ -240,6 +242,7 @@ class SocketService {
   }
 
   static const List<String> _allEventNames = [
+    Events.ready,
     Events.notification,
     Events.visitorArrived,
     Events.visitorDecision,
@@ -249,6 +252,7 @@ class SocketService {
     Events.visitorOverstay,
     Events.deliveryArrived,
     Events.deliveryDecision,
+    Events.domesticHelpRosterChanged,
     Events.chatMessage,
     Events.emergencyAlert,
     Events.approvalUpdated,

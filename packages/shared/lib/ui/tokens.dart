@@ -51,6 +51,22 @@ class Tokens {
   static Color get accentOnDark => Palette.dark.accentOn;
   static Color get accentTintDark => Palette.dark.accentTint;
 
+  static bool get isDark => identical(_palette, Palette.dark);
+  static Color get brand =>
+      isDark ? const Color(0xFF92DDB0) : const Color(0xFF10664F);
+  static const Color mint = Color(0xFF92DDB0);
+  static const Color nav = Color(0xFF14191D);
+  static const Color navMuted = Color(0xFFB8BEBD);
+  static const double sheetRadius = 26;
+  static const List<BoxShadow> paperShadow = [
+    BoxShadow(color: Color(0x09000000), blurRadius: 2, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0B000000), blurRadius: 12, offset: Offset(0, 4)),
+  ];
+  static const List<BoxShadow> floatingShadow = [
+    BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 4)),
+    BoxShadow(color: Color(0x1F000000), blurRadius: 24, offset: Offset(0, 12)),
+  ];
+
   static const double radiusXs = 6;
   static const double radiusSm = 10;
   static const double radiusMd = 14;
@@ -63,30 +79,30 @@ class Tokens {
   static const double space4 = 12;
   static const double space5 = 16;
   static const double space6 = 20;
-  static const double space7 = 28;
-  static const double space8 = 36;
-  static const double space9 = 44;
+  static const double space7 = 24;
+  static const double space8 = 32;
+  static const double space9 = 40;
 
   static const double gutter = 20;
   static const double gutterWide = 24;
 
-  static const String fontFamily = 'InstrumentSans';
-  static const String fontFamilyFigure = 'PlusJakartaSans';
+  static const String fontFamily = 'Inter';
+  static const String fontFamilyFigure = 'Inter';
 
   static const String fontMono = 'monospace';
 
   static const double typeXs = 12;
   static const double typeSm = 13;
   static const double typeBase = 15;
-  static const double typeMd = 17;
+  static const double typeMd = 16;
   static const double typeLg = 20;
   static const double typeXl = 24;
-  static const double type2Xl = 30;
-  static const double type3Xl = 36;
+  static const double type2Xl = 26;
+  static const double type3Xl = 28;
 
-  static const double controlHeight = 44;
+  static const double controlHeight = 48;
   static const double rowHeight = 56;
-  static const double compactRowHeight = 44;
+  static const double compactRowHeight = 48;
   static const double tabBarHeight = 64;
   static const double navRailWidth = 248;
   static const double bottomNavHeight = 64;
@@ -154,20 +170,20 @@ class Palette {
   final Color neutralTagTint;
 
   static const Palette light = Palette(
-    background: Color(0xFFFBFAF8),
+    background: Color(0xFFF3F3F3),
     surface: Color(0xFFFFFFFF),
-    surfaceAlt: Color(0xFFF5F3F0),
-    surfaceSunken: Color(0xFFEFEDE9),
-    ink: Color(0xFF141B19),
-    inkMuted: Color(0xFF4A534F),
-    inkFaint: Color(0xFF5A625E),
-    line: Color(0xFFE3DFD9),
-    lineStrong: Color(0xFFCFCAC2),
-    accent: Color(0xFF0E6B52),
-    accentHover: Color(0xFF0B5844),
-    accentPressed: Color(0xFF084535),
+    surfaceAlt: Color(0xFFEAEAEA),
+    surfaceSunken: Color(0xFFE3E5E4),
+    ink: Color(0xFF111313),
+    inkMuted: Color(0xFF515654),
+    inkFaint: Color(0xFF646865),
+    line: Color(0xFFDEDEDE),
+    lineStrong: Color(0xFFC6C9C7),
+    accent: Color(0xFF14191D),
+    accentHover: Color(0xFF303638),
+    accentPressed: Color(0xFF111416),
     accentOn: Color(0xFFFFFFFF),
-    accentTint: Color(0xFFE7F1EC),
+    accentTint: Color(0xFFE4EEE8),
     positive: Color(0xFF1C7A54),
     positiveTint: Color(0xFFE5F3EC),
     warning: Color(0xFF855507),
@@ -176,25 +192,25 @@ class Palette {
     dangerTint: Color(0xFFFCEBE9),
     info: Color(0xFF27568F),
     infoTint: Color(0xFFE8EFF8),
-    neutralTag: Color(0xFF4A534F),
-    neutralTagTint: Color(0xFFEFEDE9),
+    neutralTag: Color(0xFF515654),
+    neutralTagTint: Color(0xFFE3E5E4),
   );
 
   static const Palette dark = Palette(
-    background: Color(0xFF101413),
-    surface: Color(0xFF161B1A),
-    surfaceAlt: Color(0xFF1E2423),
-    surfaceSunken: Color(0xFF0B0F0E),
-    ink: Color(0xFFF2F0EC),
+    background: Color(0xFF141617),
+    surface: Color(0xFF202324),
+    surfaceAlt: Color(0xFF2A2D2E),
+    surfaceSunken: Color(0xFF101213),
+    ink: Color(0xFFF4F5F4),
     inkMuted: Color(0xFFB4BAB6),
     inkFaint: Color(0xFF9AA29C),
     line: Color(0xFF2A302E),
     lineStrong: Color(0xFF3B423F),
-    accent: Color(0xFF5BC9A5),
-    accentHover: Color(0xFF74D6B6),
-    accentPressed: Color(0xFF46B48F),
+    accent: Color(0xFFE8ECE9),
+    accentHover: Color(0xFFFFFFFF),
+    accentPressed: Color(0xFFCFD4D0),
     accentOn: Color(0xFF07120E),
-    accentTint: Color(0xFF14312A),
+    accentTint: Color(0xFF263B32),
     positive: Color(0xFF6FC3A0),
     positiveTint: Color(0xFF16302A),
     warning: Color(0xFFD9A441),

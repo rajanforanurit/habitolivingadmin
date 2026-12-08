@@ -9,7 +9,7 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'forgot_password_screen.dart';
 import 'change_password_screen.dart';
-import 'emergency_screen.dart';
+import 'admin/emergency_contacts_screen.dart';
 import 'profile_edit_screen.dart';
 import 'notification_preferences_screen.dart';
 import '../app.dart';
@@ -364,5 +364,5 @@ class SettingsScreen extends StatelessWidget {
 class _EmergencyRoute extends StatelessWidget {
   const _EmergencyRoute();
   @override
-  Widget build(BuildContext context) => const EmergencyScreen();
+  Widget build(BuildContext context) => const EmergencyContactsScreen();
 }

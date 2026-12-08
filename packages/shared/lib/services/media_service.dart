@@ -2,7 +2,9 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mime/mime.dart' as mime;
 
 import 'api/files_api.dart';
 
@@ -16,6 +18,7 @@ enum UploadPurpose {
   staff,
   invoice,
   other,
+  domesticHelp,
 }
 
 extension UploadPurposeWire on UploadPurpose {
@@ -29,6 +32,7 @@ extension UploadPurposeWire on UploadPurpose {
     UploadPurpose.staff => 'STAFF',
     UploadPurpose.invoice => 'INVOICE',
     UploadPurpose.other => 'OTHER',
+    UploadPurpose.domesticHelp => 'DOMESTIC_HELP',
   };
 }
 
@@ -64,6 +68,20 @@ class MediaService {
 
   final ImagePicker _picker = ImagePicker();
 
+  /// Picks an image from the given [source] (camera or gallery) and returns
+  /// the picked file, or null when the user cancels.
+  Future<PickedFile?> fromCameraOrGallery(
+    ImageSource source, {
+    int maxSide = 1920,
+    int quality = 85,
+  }) => source == ImageSource.camera
+      ? fromCamera(maxSide: maxSide, quality: quality)
+      : fromGallery(maxSide: maxSide, quality: quality);
+
+  /// Picks an image from the camera.
+  ///
+  /// Returns null when the user cancels the camera. Throws [MediaException]
+  /// when permission is denied or the file exceeds the cap.
   Future<PickedFile?> fromCamera({int maxSide = 1920, int quality = 85}) async {
     XFile? shot;
     try {
@@ -80,6 +98,63 @@ class MediaService {
     return _readImage(shot);
   }
 
+  /// Compresses an already-picked image to roughly 100 KB before upload.
+  ///
+  /// Camera/gallery picks can be several megabytes; the backend caps uploads
+  /// at 5 MB and a visitor photo does not need more than a thumbnail's worth
+  /// of detail. This downsizes the longest side to [maxSide] and lowers
+  /// quality until the file is at or under [targetBytes], falling back to the
+  /// smallest result if even that is larger.
+  ///
+  /// Returns the original [PickedFile] untouched when it is already small
+  /// enough, so a tiny image is never re-encoded.
+  Future<PickedFile> compressForUpload(
+    PickedFile file, {
+    int maxSide = 1280,
+    int targetBytes = 150 * 1024,
+    int minQuality = 40,
+  }) async {
+    if (file.sizeBytes <= targetBytes) return file;
+
+    int quality = 85;
+    Uint8List? best;
+    int bestLen = 0;
+
+    while (quality >= minQuality) {
+      final out = await FlutterImageCompress.compressWithList(
+        file.bytes,
+        minWidth: maxSide,
+        minHeight: maxSide,
+        quality: quality,
+        format: CompressFormat.jpeg,
+        rotate: 0,
+      );
+      if (out.isEmpty) break;
+      best = out;
+      bestLen = out.length;
+      if (bestLen <= targetBytes) break;
+      quality -= 15;
+    }
+
+    if (best == null || bestLen >= file.sizeBytes) return file;
+    // Even the smallest pass may be over target for pathological inputs; it
+    // is still far smaller than the original, so send it rather than fail.
+    final name = _withExtension(file.name, 'jpg');
+    return PickedFile(
+      name: name,
+      bytes: best,
+      mimeType: 'image/jpeg',
+      sizeBytes: bestLen,
+    );
+  }
+
+  static String _withExtension(String name, String extension) {
+    final dot = name.lastIndexOf('.');
+    final stem = dot == -1 ? name : name.substring(0, dot);
+    return '$stem.$extension';
+  }
+
+  /// Picks an image from the gallery (a single image).
   Future<PickedFile?> fromGallery({
     int maxSide = 1920,
     int quality = 85,
@@ -168,6 +243,7 @@ class MediaService {
   Future<String> upload(
     PickedFile file, {
     required UploadPurpose purpose,
+    String visibility = 'PRIVATE',
   }) async {
     if (file.tooLarge) {
       throw MediaException(
@@ -180,6 +256,7 @@ class MediaService {
       fileName: file.name,
       purpose: purpose.wire,
       mimeType: file.mimeType,
+      visibility: visibility,
     );
   }
 
@@ -265,10 +342,18 @@ class MediaService {
       );
     }
     final name = shot.name.isEmpty ? 'photo.jpg' : shot.name;
+    final namedType = _mimeForExtension(name);
+    // Android may keep the source extension after resizing a photo to JPEG.
+    final mimeType = mime.lookupMimeType('', headerBytes: bytes) ?? namedType;
+    final extension = mimeType == 'image/jpeg'
+        ? 'jpg'
+        : mime.extensionFromMime(mimeType);
     return PickedFile(
-      name: name,
+      name: mimeType != namedType && extension != null
+          ? _withExtension(name, extension)
+          : name,
       bytes: bytes,
-      mimeType: _mimeForExtension(name),
+      mimeType: mimeType,
       sizeBytes: bytes.length,
     );
   }

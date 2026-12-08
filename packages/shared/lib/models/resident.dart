@@ -282,6 +282,8 @@ class Visitor {
     this.checkedOutAt,
     this.passCode,
     this.vehicleNumber,
+    this.company,
+    this.photoFileId,
   });
 
   factory Visitor.fromJson(Map<String, dynamic> json) {
@@ -303,6 +305,10 @@ class Visitor {
       checkedOutAt: asDateOrNull(json['checkedOutAt']),
       passCode: asStringOrNull(json['passCode'] ?? json['code']),
       vehicleNumber: asStringOrNull(json['vehicleNumber']),
+      company: asStringOrNull(json['company']),
+      photoFileId: asStringOrNull(
+        json['photoFileId'] ?? json['photo'] ?? json['photoId'],
+      ),
     );
   }
 
@@ -318,6 +324,8 @@ class Visitor {
   final DateTime? checkedOutAt;
   final String? passCode;
   final String? vehicleNumber;
+  final String? company;
+  final String? photoFileId;
 
   bool get isWaiting => status == VisitorStatusValue.pendingApproval;
   bool get isOnPremises => status == VisitorStatusValue.checkedIn;
@@ -456,6 +464,11 @@ class Amenity {
     this.description,
     this.slotsEnabled = false,
     this.fee = 0,
+    this.deposit = 0,
+    this.capacity = 1,
+    this.slotDurationMinutes = 60,
+    this.isActive = true,
+    this.requiresApproval = false,
     this.openTime,
     this.closeTime,
     this.imageUrl,
@@ -467,7 +480,17 @@ class Amenity {
     type: humanize(asString(json['type'], fallback: 'OTHER')),
     description: asStringOrNull(json['description']),
     slotsEnabled: asBool(json['slotsEnabled'] ?? json['bookingEnabled']),
-    fee: asDouble(json['fee'] ?? json['charge'] ?? json['price']),
+    fee: asDouble(
+      asMapOrNull(json['pricing'])?['perSlot'] ??
+          json['fee'] ??
+          json['charge'] ??
+          json['price'],
+    ),
+    deposit: asDouble(asMapOrNull(json['pricing'])?['deposit']),
+    capacity: asIntOrNull(json['capacity']) ?? 1,
+    slotDurationMinutes: asIntOrNull(json['slotDurationMinutes']) ?? 60,
+    isActive: json['status'] != 'INACTIVE',
+    requiresApproval: asBool(json['requiresApproval']),
     openTime: asStringOrNull(json['openTime']),
     closeTime: asStringOrNull(json['closeTime']),
     imageUrl: asStringOrNull(json['imageUrl'] ?? json['image']),
@@ -479,6 +502,11 @@ class Amenity {
   final String? description;
   final bool slotsEnabled;
   final double fee;
+  final double deposit;
+  final int capacity;
+  final int slotDurationMinutes;
+  final bool isActive;
+  final bool requiresApproval;
   final String? openTime;
   final String? closeTime;
   final String? imageUrl;

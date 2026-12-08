@@ -40,6 +40,7 @@ class _ComplaintsTabState extends State<ComplaintsTab>
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
             child: _Tabs(controller: _controller),
           ),
+          const SizedBox(height: Tokens.space1),
           Expanded(
             child: TabBarView(
               controller: _controller,
@@ -142,7 +143,7 @@ class _ComplaintsListState extends State<_ComplaintsList> {
     return Column(
       children: [
         SizedBox(
-          height: 48,
+          height: Tokens.controlHeight,
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
@@ -150,7 +151,7 @@ class _ComplaintsListState extends State<_ComplaintsList> {
               for (final (value, label) in _filters)
                 Padding(
                   padding: const EdgeInsets.only(right: Tokens.space2),
-                  child: _Chip(
+                  child: CompactFilterChip(
                     label: label,
                     selected: value == _status,
                     onTap: () => setState(() => _status = value),
@@ -215,7 +216,7 @@ class _TicketsListState extends State<_TicketsList> {
               for (final (value, label) in _filters)
                 Padding(
                   padding: const EdgeInsets.only(right: Tokens.space2),
-                  child: _Chip(
+                  child: CompactFilterChip(
                     label: label,
                     selected: value == _status,
                     onTap: () => setState(() => _status = value),
@@ -270,7 +271,7 @@ class _ListState<T> extends State<_List<T>> {
   bool _hasMore = true;
   bool _loading = false;
   bool _initial = true;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -321,7 +322,7 @@ class _ListState<T> extends State<_List<T>> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = e;
         _initial = false;
       });
     } finally {
@@ -419,52 +420,6 @@ class _TicketRow extends StatelessWidget {
         ticket.status,
         domain: StatusDomain.generic,
         dot: false,
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 18,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Tokens.space3,
-            vertical: 14,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? Tokens.accent : Tokens.surface,
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            border: Border.all(
-              color: selected ? Tokens.accent : Tokens.lineStrong,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: Tokens.fontFamily,
-              fontSize: Tokens.typeXs,
-              fontWeight: FontWeight.w600,
-              color: selected ? Tokens.accentOn : Tokens.inkMuted,
-            ),
-          ),
-        ),
       ),
     );
   }

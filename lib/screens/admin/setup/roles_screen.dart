@@ -53,7 +53,7 @@ class _RolesScreenState extends State<RolesScreen> {
             return const LoadingList();
           }
           if (snapshot.hasError) {
-            return ErrorState(message: '${snapshot.error}', onRetry: _reload);
+            return ErrorState(message: snapshot.error!, onRetry: _reload);
           }
           final roles = snapshot.data ?? const <Role>[];
           if (roles.isEmpty) {

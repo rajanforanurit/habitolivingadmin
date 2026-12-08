@@ -279,7 +279,7 @@ class _Charges extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
             child: Panel(
-              child: ErrorState(compact: true, message: '${snapshot.error}'),
+              child: ErrorState(compact: true, message: snapshot.error!),
             ),
           );
         }

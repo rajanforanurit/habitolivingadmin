@@ -11,6 +11,13 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
+import '../../widgets/validators.dart';
+
+/// Staff: the people the society employs or contracts.
+///
+/// Separate from guards (they have their own gate screens) and from residents
+/// (they don't live here). This is the list a manager opens when someone calls
+/// in sick.
 class StaffScreen extends StatefulWidget {
   const StaffScreen({super.key});
 
@@ -36,6 +43,7 @@ class _StaffScreenState extends State<StaffScreen> {
       title: 'Staff',
       subtitle: 'Who the society employs',
       floatingAction: FloatingActionButton(
+        tooltip: 'Add staff',
         onPressed: () async {
           final ok = await Navigator.of(context).push<bool>(
             MaterialPageRoute(builder: (_) => const StaffEditScreen()),
@@ -54,7 +62,7 @@ class _StaffScreenState extends State<StaffScreen> {
             return const LoadingList();
           }
           if (snapshot.hasError) {
-            return ErrorState(message: '${snapshot.error}', onRetry: _reload);
+            return ErrorState(message: snapshot.error!, onRetry: _reload);
           }
           final items = snapshot.data?.items ?? const <Staff>[];
           if (items.isEmpty) {
@@ -182,7 +190,6 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
   late final TextEditingController _phone;
 
   String _type = 'HOUSEKEEPING';
-  String _shift = 'DAY';
   bool _busy = false;
   String? _error;
 
@@ -193,15 +200,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
     ('ELECTRICIAN', 'Electrician'),
     ('PLUMBER', 'Plumber'),
     ('SECURITY', 'Security'),
-    ('OFFICE', 'Office'),
     ('OTHER', 'Other'),
-  ];
-
-  static final _shifts = <(String, String)>[
-    ('DAY', 'Day'),
-    ('NIGHT', 'Night'),
-    ('ROTATING', 'Rotating'),
-    ('ON_CALL', 'On call'),
   ];
 
   @override
@@ -212,7 +211,6 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
     _phone = TextEditingController(text: p?.phone ?? '');
     if (p != null) {
       _type = p.type.toUpperCase().replaceAll(' ', '_');
-      _shift = (p.shift ?? 'DAY').toUpperCase().replaceAll(' ', '_');
     }
   }
 
@@ -234,16 +232,14 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
       if (widget.person == null) {
         await admin.createStaff(
           name: _name.text.trim(),
-          type: _type,
-          phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-          shift: _shift,
+          staffType: _type,
+          mobile: _phone.text.trim(),
         );
       } else {
         await admin.updateStaff(widget.person!.id, {
           'name': _name.text.trim(),
-          'type': _type,
-          'shift': _shift,
-          if (_phone.text.trim().isNotEmpty) 'phone': _phone.text.trim(),
+          'staffType': _type,
+          'mobile': _phone.text.trim(),
         });
       }
       if (!mounted) return;
@@ -310,9 +306,8 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
               child: TextFormField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Phone (optional)',
-                ),
+                validator: Validators.mobile,
+                decoration: const InputDecoration(labelText: 'Mobile'),
               ),
             ),
             SizedBox(height: Tokens.space5),
@@ -340,35 +335,6 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
                       label: label,
                       selected: value == _type,
                       onTap: () => setState(() => _type = value),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(height: Tokens.space5),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: Text(
-                'Shift',
-                style: TextStyle(
-                  fontFamily: Tokens.fontFamily,
-                  fontSize: Tokens.typeSm,
-                  fontWeight: FontWeight.w600,
-                  color: Tokens.ink,
-                ),
-              ),
-            ),
-            SizedBox(height: Tokens.space3),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: Wrap(
-                spacing: Tokens.space2,
-                runSpacing: Tokens.space2,
-                children: [
-                  for (final (value, label) in _shifts)
-                    _Choice(
-                      label: label,
-                      selected: value == _shift,
-                      onTap: () => setState(() => _shift = value),
                     ),
                 ],
               ),

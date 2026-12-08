@@ -13,6 +13,8 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import '../widgets/tab_host.dart';
 import 'gate_screen.dart';
+import 'guards_screen.dart';
+import 'maids_screen.dart';
 import 'notices_screen.dart';
 import '../notifications_inbox_screen.dart';
 
@@ -74,76 +76,37 @@ class _OverviewTabState extends State<OverviewTab> with TabHost<OverviewTab> {
           ),
         ),
       ],
-      body: RefreshIndicator(
-        onRefresh: _pull,
-        color: Tokens.accent,
-        child: ListView(
-          padding: EdgeInsets.only(bottom: Tokens.space6),
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: Text(
-                'Needs a decision',
-                style: TextStyle(
-                  fontFamily: Tokens.fontFamily,
-                  fontSize: Tokens.typeSm,
-                  fontWeight: FontWeight.w600,
-                  color: Tokens.ink,
-                ),
-              ),
+      body: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: Tokens.space7),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
+            child: _Shortcuts(
+              onMaids: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const MaidsScreen())),
+              onGate: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const GateScreen())),
+              onNotices: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const NoticesScreen())),
+              onGuards: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const GuardsScreen())),
             ),
-            SizedBox(height: Tokens.space3),
-            _Queue(future: _approvals),
-
-            SizedBox(height: Tokens.space6),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: Text(
-                'Building today',
-                style: TextStyle(
-                  fontFamily: Tokens.fontFamily,
-                  fontSize: Tokens.typeSm,
-                  fontWeight: FontWeight.w600,
-                  color: Tokens.ink,
-                ),
-              ),
-            ),
-            SizedBox(height: Tokens.space3),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: _Breakdown(future: _overview),
-            ),
-
-            SizedBox(height: Tokens.space6),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: Text(
-                'Active alerts',
-                style: TextStyle(
-                  fontFamily: Tokens.fontFamily,
-                  fontSize: Tokens.typeSm,
-                  fontWeight: FontWeight.w600,
-                  color: Tokens.ink,
-                ),
-              ),
-            ),
-            const SizedBox(height: Tokens.space3),
-            _AlertStrip(future: _alerts, onResolved: _pull),
-
-            const SizedBox(height: Tokens.space6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
-              child: _Shortcuts(
-                onGate: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const GateScreen())),
-                onNotices: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const NoticesScreen()),
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+          const _OverviewHeading('Needs a decision'),
+          _Queue(future: _approvals),
+          const _OverviewHeading('Active alerts'),
+          _AlertStrip(future: _alerts, onResolved: _pull),
+          const _OverviewHeading('Building today'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
+            child: _Breakdown(future: _overview),
+          ),
+        ],
       ),
     );
   }
@@ -160,22 +123,22 @@ class _Queue extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
-            padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Panel(child: LoadingList(rows: 2)),
           );
         }
         if (snapshot.hasError) {
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Panel(
-              child: ErrorState(compact: true, message: '${snapshot.error}'),
+              child: ErrorState(compact: true, message: snapshot.error!),
             ),
           );
         }
         final items = snapshot.data?.items ?? <ApprovalRequest>[];
         if (items.isEmpty) {
           return const Padding(
-            padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Panel(
               child: EmptyState(
                 compact: true,
@@ -187,7 +150,7 @@ class _Queue extends StatelessWidget {
           );
         }
         return Panel(
-          margin: EdgeInsets.symmetric(horizontal: Tokens.space4),
+          margin: EdgeInsets.symmetric(horizontal: Tokens.gutter),
           child: Column(
             children: [
               for (var i = 0; i < items.length && i < 3; i++) ...[
@@ -253,7 +216,7 @@ class _Breakdown extends StatelessWidget {
         }
         if (snapshot.hasError) {
           return Panel(
-            child: ErrorState(compact: true, message: '${snapshot.error}'),
+            child: ErrorState(compact: true, message: snapshot.error!),
           );
         }
         final data = snapshot.data ?? const {};
@@ -389,22 +352,22 @@ class _AlertStrip extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
-            padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Panel(child: LoadingList(rows: 1)),
           );
         }
         if (snapshot.hasError) {
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+            padding: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Panel(
-              child: ErrorState(compact: true, message: '${snapshot.error}'),
+              child: ErrorState(compact: true, message: snapshot.error!),
             ),
           );
         }
         final alerts = snapshot.data ?? const <EmergencyAlert>[];
         if (alerts.isEmpty) {
           return const Padding(
-            padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
+            padding: EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Panel(
               child: EmptyState(
                 compact: true,
@@ -419,7 +382,7 @@ class _AlertStrip extends StatelessWidget {
           children: [
             for (final a in alerts)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+                padding: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: Tokens.space2),
                   child: _AlertRow(alert: a, onChanged: onResolved),
@@ -517,32 +480,115 @@ class _AlertRow extends StatelessWidget {
   }
 }
 
+class _OverviewHeading extends StatelessWidget {
+  const _OverviewHeading(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(Tokens.gutter, 24, Tokens.gutter, 10),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -.4,
+      ),
+    ),
+  );
+}
+
 class _Shortcuts extends StatelessWidget {
-  const _Shortcuts({required this.onGate, required this.onNotices});
+  const _Shortcuts({
+    required this.onMaids,
+    required this.onGate,
+    required this.onNotices,
+    required this.onGuards,
+  });
+
+  final VoidCallback onMaids;
   final VoidCallback onGate;
   final VoidCallback onNotices;
+  final VoidCallback onGuards;
 
   @override
   Widget build(BuildContext context) {
-    return Panel(
-      child: Column(
-        children: [
-          ListRow(
-            title: 'Gate & visitors',
-            subtitle: 'Who is in and who is expected',
-            icon: Icons2.gate,
-            onTap: onGate,
-            showChevron: true,
+    final actions = [
+      (Icons2.domesticHelp, 'Maid management', onMaids),
+      (Icons2.gate, 'Gate & visitors', onGate),
+      (Icons2.guard, 'Guards', onGuards),
+      (Icons2.notices, 'Notices', onNotices),
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const gap = 10.0;
+        final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
+        final columns = constraints.maxWidth >= 520 && !largeText ? 4 : 2;
+        final width = (constraints.maxWidth - (columns - 1) * gap) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final (icon, label, onTap) in actions)
+              SizedBox(
+                width: width,
+                child: _Shortcut(icon: icon, label: label, onTap: onTap),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _Shortcut extends StatelessWidget {
+  const _Shortcut({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: Material(
+        color: Tokens.surface,
+        borderRadius: BorderRadius.circular(Tokens.radiusMd),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(Tokens.radiusMd),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(Tokens.space4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Tokens.surfaceAlt,
+                    borderRadius: BorderRadius.circular(Tokens.radiusSm),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(9),
+                    child: AppIcon(icon, size: 21, color: Tokens.ink),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
           ),
-          const Hairline(),
-          ListRow(
-            title: 'Notices',
-            subtitle: 'Draft, publish, retract',
-            icon: Icons2.notices,
-            onTap: onNotices,
-            showChevron: true,
-          ),
-        ],
+        ),
       ),
     );
   }

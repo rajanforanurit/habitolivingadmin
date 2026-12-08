@@ -97,7 +97,7 @@ class _IncidentListState extends State<_IncidentList> {
   bool _hasMore = true;
   bool _loading = false;
   bool _initial = true;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -145,7 +145,7 @@ class _IncidentListState extends State<_IncidentList> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = e;
         _initial = false;
       });
     } finally {

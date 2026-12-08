@@ -294,9 +294,8 @@ class _ContactFormState extends State<_ContactForm> {
                   final all = [..._standard, ...extra];
                   final current = _custom_ ? '__custom' : _category;
                   return DropdownButtonFormField<String>(
-                    initialValue: all.contains(current) || current == '__custom'
-                        ? current
-                        : null,
+                    isExpanded: true,
+                    initialValue: all.contains(current) || current == '__custom' ? current : null,
                     decoration: const InputDecoration(labelText: 'Category'),
                     items: [
                       for (final c in all)

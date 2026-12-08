@@ -24,14 +24,11 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   final _input = TextEditingController();
   late Future<List<ComplaintComment>> _thread;
   bool _sending = false;
-  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _thread = AppServices.instance.resident.complaintComments(
-      widget.complaint.id,
-    );
+    _thread = AppServices.instance.admin.complaintComments(widget.complaint.id);
   }
 
   @override
@@ -41,9 +38,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
   }
 
   Future<void> _reload() async {
-    final f = AppServices.instance.resident.complaintComments(
-      widget.complaint.id,
-    );
+    final f = AppServices.instance.admin.complaintComments(widget.complaint.id);
     setState(() => _thread = f);
     try {
       await f;
@@ -57,7 +52,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     if (body.isEmpty || _sending) return;
     setState(() => _sending = true);
     try {
-      await AppServices.instance.resident.commentOnComplaint(
+      await AppServices.instance.admin.commentOnComplaint(
         widget.complaint.id,
         body,
       );
@@ -70,121 +65,6 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     }
   }
 
-  Future<void> _rate() async {
-    var rating = 5;
-    final feedback = TextEditingController();
-    final picked = await showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: Tokens.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => Padding(
-          padding: EdgeInsets.all(Tokens.space5),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Rate the resolution',
-                style: TextStyle(
-                  fontFamily: Tokens.fontFamily,
-                  fontSize: Tokens.typeLg,
-                  fontWeight: FontWeight.w600,
-                  color: Tokens.ink,
-                ),
-              ),
-              const SizedBox(height: Tokens.space3),
-              Row(
-                children: [
-                  for (var i = 1; i <= 5; i++)
-                    IconButton(
-                      onPressed: () => setSheet(() => rating = i),
-                      icon: AppIcon(
-                        Icons2.star,
-                        size: IconSize.hero,
-                        color: i <= rating ? Tokens.accent : Tokens.lineStrong,
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: Tokens.space2),
-              TextField(
-                controller: feedback,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                  hintText: 'Anything to add (optional)',
-                ),
-              ),
-              const SizedBox(height: Tokens.space4),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => Navigator.of(ctx).pop(rating),
-                  child: const Text('Send rating'),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (picked == null) return;
-    try {
-      await AppServices.instance.resident.rateComplaint(
-        widget.complaint.id,
-        rating: picked,
-        feedback: feedback.text.trim().isEmpty ? null : feedback.text.trim(),
-      );
-      if (!mounted) return;
-      showMessage(context, 'Thanks — rating recorded');
-    } catch (e) {
-      if (mounted) showMessage(context, '$e', error: true);
-    }
-  }
-
-  Future<void> _reopen() async {
-    final reason = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Tokens.surface,
-        title: const Text('Reopen this complaint'),
-        content: TextField(
-          controller: reason,
-          maxLines: 3,
-          decoration: const InputDecoration(hintText: 'What is still wrong?'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Reopen'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    setState(() => _busy = true);
-    try {
-      await AppServices.instance.resident.reopenComplaint(
-        widget.complaint.id,
-        reason: reason.text.trim().isEmpty ? null : reason.text.trim(),
-      );
-      if (!mounted) return;
-      showMessage(context, 'Complaint reopened');
-      Navigator.of(context).maybePop(true);
-    } catch (e) {
-      if (mounted) showMessage(context, '$e', error: true);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = widget.complaint;
@@ -192,14 +72,6 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       title: c.subject,
       subtitle: c.ticketNumber,
       showBack: true,
-      actions: [
-        if (c.canReopen)
-          HeaderAction(
-            icon: Icons2.refresh,
-            tooltip: 'Reopen',
-            onPressed: _busy ? null : _reopen,
-          ),
-      ],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -280,7 +152,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               if (snapshot.hasError) {
                 return ErrorState(
                   compact: true,
-                  message: '${snapshot.error}',
+                  message: snapshot.error!,
                   onRetry: _reload,
                 );
               }
@@ -398,22 +270,6 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
               ),
             ],
           ),
-          if (c.isClosed) ...[
-            const SizedBox(height: Tokens.space3),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _reopen,
-              icon: const AppIcon(Icons2.refresh, size: IconSize.row),
-              label: const Text('Reopen'),
-            ),
-          ] else if (c.status == ComplaintStatusValue.resolved &&
-              c.rating == null) ...[
-            const SizedBox(height: Tokens.space3),
-            TextButton.icon(
-              onPressed: _rate,
-              icon: const AppIcon(Icons2.star, size: IconSize.row),
-              label: const Text('Rate the resolution'),
-            ),
-          ],
           const SizedBox(height: Tokens.space6),
         ],
       ),

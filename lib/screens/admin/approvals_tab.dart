@@ -168,7 +168,7 @@ class _ApprovalListState extends State<_ApprovalList> {
   bool _hasMore = true;
   bool _loading = false;
   bool _initial = true;
-  String? _error;
+  Object? _error;
 
   @override
   void initState() {
@@ -221,7 +221,7 @@ class _ApprovalListState extends State<_ApprovalList> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = friendlyError(e);
+        _error = e;
         _initial = false;
       });
     } finally {
@@ -249,7 +249,7 @@ class _ApprovalListState extends State<_ApprovalList> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        if (_items.isEmpty) _error = friendlyError(e);
+        if (_items.isEmpty) _error = e;
         _initial = false;
       });
     } finally {

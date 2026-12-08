@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import 'package:habitoliving_shared/services/api_client.dart';
 import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/services/media_service.dart';
@@ -33,8 +34,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   }
 
   Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
-      final profile = await AppServices.instance.resident.profile();
+      final profile = await AppServices.instance.admin.accountProfile();
       if (!mounted) return;
       setState(() {
         _name.text = asString(profile['name']);
@@ -85,7 +90,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         );
         body['avatarFileId'] = id;
       }
-      await AppServices.instance.resident.updateProfile(body);
+      await AppServices.instance.admin.updateOwnProfile(body);
+      // The session carries the name for the whole app; refresh it so every
+      // initial-based avatar and greeting updates immediately.
       await AppServices.instance.auth.refreshIdentity();
       AppServices.instance.attachSession();
       if (!mounted) return;
@@ -95,7 +102,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = e is ApiException && e.code == 'ROUTE_NOT_FOUND'
+            ? 'Profile editing requires a backend update.'
+            : '$e';
       });
     }
   }

@@ -127,15 +127,90 @@ class _HabitoAppState extends State<HabitoApp> {
 
   ThemeData _materialTheme(bool isDark) {
     final base = isDark ? ThemeData.dark() : ThemeData.light();
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Tokens.radiusMd),
+    );
     return base.copyWith(
+      extensions: [isDark ? AppTextStyles.dark() : AppTextStyles.light()],
+      textTheme: base.textTheme.apply(
+        fontFamily: Tokens.fontFamily,
+        bodyColor: Tokens.ink,
+        displayColor: Tokens.ink,
+      ),
       scaffoldBackgroundColor: isDark
           ? Tokens.backgroundDark
           : Tokens.background,
       colorScheme: base.colorScheme.copyWith(
         primary: isDark ? Tokens.accentDark : Tokens.accent,
-        surface: isDark ? Tokens.surfaceDark : Tokens.surface,
+        onPrimary: Tokens.accentOn,
+        onSurface: Tokens.ink,
+        surface: Tokens.surface,
+        onSurfaceVariant: Tokens.inkMuted,
+        surfaceContainerHighest: Tokens.surfaceAlt,
+        outline: Tokens.lineStrong,
+        outlineVariant: Tokens.line,
       ),
-      splashFactory: InkSparkle.splashFactory,
+      appBarTheme: AppBarTheme(
+        backgroundColor: Tokens.background,
+        foregroundColor: Tokens.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          foregroundColor: Tokens.accentOn,
+          backgroundColor: Tokens.accent,
+          textStyle: AppTextStyles.light().button,
+          shape: const StadiumBorder(),
+        ),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: Tokens.accent,
+        foregroundColor: Tokens.accentOn,
+        elevation: 2,
+        shape: const StadiumBorder(),
+        extendedTextStyle: AppTextStyles.light().button,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: Tokens.brand,
+        linearTrackColor: Tokens.surfaceAlt,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: Tokens.ink,
+          minimumSize: const Size(48, 48),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: Tokens.surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Tokens.radiusMd),
+          borderSide: BorderSide(color: Tokens.line),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Tokens.radiusMd),
+          borderSide: BorderSide(color: Tokens.line),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Tokens.radiusMd),
+          borderSide: BorderSide(color: Tokens.brand, width: 1.5),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: Tokens.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(Tokens.sheetRadius),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: Tokens.surface,
+        shape: shape,
+      ),
+      splashFactory: InkRipple.splashFactory,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
@@ -165,7 +240,7 @@ void showMessage(BuildContext context, String message, {bool error = false}) {
       content: Text(
         message,
         style: TextStyle(
-          fontFamily: 'InstrumentSans',
+          fontFamily: Tokens.fontFamily,
           fontSize: 14,
           color: Tokens.ink,
         ),
@@ -196,7 +271,7 @@ Future<bool> confirmDialog(
       title: Text(
         title,
         style: TextStyle(
-          fontFamily: 'InstrumentSans',
+          fontFamily: Tokens.fontFamily,
           fontSize: Tokens.typeMd,
           fontWeight: FontWeight.w600,
           color: Tokens.ink,
@@ -205,7 +280,7 @@ Future<bool> confirmDialog(
       content: Text(
         message,
         style: TextStyle(
-          fontFamily: 'InstrumentSans',
+          fontFamily: Tokens.fontFamily,
           fontSize: Tokens.typeSm,
           height: 1.45,
           color: Tokens.inkMuted,
@@ -220,7 +295,9 @@ Future<bool> confirmDialog(
           onPressed: () => Navigator.of(context).pop(true),
           style: FilledButton.styleFrom(
             backgroundColor: destructive ? Tokens.danger : Tokens.accent,
-            foregroundColor: Tokens.ink,
+            foregroundColor: destructive
+                ? (Tokens.isDark ? Colors.black : Colors.white)
+                : Tokens.accentOn,
           ),
           child: Text(confirmLabel),
         ),

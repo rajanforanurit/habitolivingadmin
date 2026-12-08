@@ -49,7 +49,7 @@ class AppScaffold extends StatelessWidget {
       padding.left,
       padding.top + media.padding.top,
       padding.right,
-      Tokens.space6,
+      Tokens.space4,
     );
     final headerBlock = Padding(
       padding: headerPadding,
@@ -77,9 +77,9 @@ class AppScaffold extends StatelessWidget {
                       style: TextStyle(
                         fontFamily: Tokens.fontFamily,
                         fontSize: Tokens.type2Xl,
-                        height: 1.1,
+                        height: 1.2,
                         fontWeight: FontWeight.w600,
-                        letterSpacing: -0.5,
+                        letterSpacing: -0.8,
                         color: Tokens.ink,
                       ),
                     ),
@@ -134,12 +134,17 @@ class AppScaffold extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Tokens.background,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          headerBlock,
-          Expanded(child: content),
-        ],
+      body: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: constraints.maxHeight / 2),
+              child: SingleChildScrollView(primary: false, child: headerBlock),
+            ),
+            Expanded(child: content),
+          ],
+        ),
       ),
       floatingActionButton: floatingAction,
       bottomNavigationBar: bottom,
@@ -251,26 +256,34 @@ class _IconButton extends StatelessWidget {
   });
 
   final IconData icon;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    final button = Material(
-      color: Tokens.surfaceAlt,
-      shape: const CircleBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: SizedBox(
-          width: 36,
-          height: 36,
-          child: Center(child: AppIcon(icon, size: IconSize.row)),
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(48),
+        padding: EdgeInsets.zero,
+      ),
+      icon: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Tokens.surface,
+          shape: BoxShape.circle,
+          boxShadow: Tokens.paperShadow,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(9),
+          child: AppIcon(
+            icon,
+            size: 18,
+            color: onPressed == null ? Tokens.inkFaint : Tokens.ink,
+          ),
         ),
       ),
     );
-    if (tooltip == null) return button;
-    return Tooltip(message: tooltip!, child: button);
   }
 }
 
@@ -292,11 +305,7 @@ class HeaderAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(left: Tokens.space2),
-      child: _IconButton(
-        icon: icon,
-        tooltip: tooltip,
-        onPressed: onPressed ?? () {},
-      ),
+      child: _IconButton(icon: icon, tooltip: tooltip, onPressed: onPressed),
     );
   }
 }
@@ -308,12 +317,14 @@ class SearchField extends StatefulWidget {
     this.hint = 'Search',
     this.controller,
     this.autofocus = false,
+    this.focusNode,
   });
 
   final ValueChanged<String> onChanged;
   final String? hint;
   final TextEditingController? controller;
   final bool autofocus;
+  final FocusNode? focusNode;
 
   @override
   State<SearchField> createState() => _SearchFieldState();
@@ -327,14 +338,18 @@ class _SearchFieldState extends State<SearchField> {
   @override
   void initState() {
     super.initState();
-    _controller.addListener(() {
-      final has = _controller.text.isNotEmpty;
-      if (has != _hasText) setState(() => _hasText = has);
-    });
+    _hasText = _controller.text.isNotEmpty;
+    _controller.addListener(_sync);
+  }
+
+  void _sync() {
+    final has = _controller.text.isNotEmpty;
+    if (has != _hasText) setState(() => _hasText = has);
   }
 
   @override
   void dispose() {
+    _controller.removeListener(_sync);
     if (widget.controller == null) _controller.dispose();
     super.dispose();
   }
@@ -342,11 +357,12 @@ class _SearchFieldState extends State<SearchField> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: Tokens.controlHeight,
+      constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
       padding: EdgeInsets.symmetric(horizontal: Tokens.space3),
       decoration: BoxDecoration(
-        color: Tokens.surfaceAlt,
-        borderRadius: BorderRadius.circular(Tokens.radiusSm),
+        color: Tokens.surface,
+        boxShadow: Tokens.paperShadow,
+        borderRadius: BorderRadius.circular(Tokens.radiusFull),
       ),
       child: Row(
         children: [
@@ -356,6 +372,9 @@ class _SearchFieldState extends State<SearchField> {
             child: TextField(
               controller: _controller,
               autofocus: widget.autofocus,
+              focusNode: widget.focusNode,
+              autocorrect: false,
+              textInputAction: TextInputAction.search,
               onChanged: widget.onChanged,
               style: TextStyle(
                 fontFamily: Tokens.fontFamily,
@@ -364,6 +383,9 @@ class _SearchFieldState extends State<SearchField> {
               ),
               decoration: InputDecoration(
                 isDense: true,
+                filled: false,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 border: InputBorder.none,
                 hintText: widget.hint ?? 'Search',
                 hintStyle: TextStyle(
@@ -375,12 +397,14 @@ class _SearchFieldState extends State<SearchField> {
             ),
           ),
           if (_hasText)
-            GestureDetector(
-              onTap: () {
+            IconButton(
+              tooltip: 'Clear search',
+              onPressed: () {
                 _controller.clear();
                 widget.onChanged('');
+                widget.focusNode?.requestFocus();
               },
-              child: const AppIcon(Icons2.close, size: IconSize.inline),
+              icon: const AppIcon(Icons2.close, size: IconSize.inline),
             ),
         ],
       ),

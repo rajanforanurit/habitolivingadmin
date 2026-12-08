@@ -134,7 +134,10 @@ class _AttachmentTileState extends State<AttachmentTile> {
     final a = widget.attachment;
     return _FileRow(
       attachment: a,
-      subtitle: [a.typeLabel, if (a.sizeLabel.isNotEmpty) a.sizeLabel].join(' · '),
+      subtitle: [
+        a.typeLabel,
+        if (a.sizeLabel.isNotEmpty) a.sizeLabel,
+      ].join(' · '),
       onTap: _open,
       trailing: _opening
           ? const SizedBox(
@@ -415,32 +418,39 @@ class _AttachmentPickerState extends State<AttachmentPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final canAdd =
-        widget.enabled && !_busy && _items.length < widget.maxFiles;
+    final canAdd = widget.enabled && !_busy && _items.length < widget.maxFiles;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        OverflowBar(
+          spacing: Tokens.space2,
+          overflowSpacing: Tokens.space1,
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.start,
           children: [
-            AttachmentPin(size: 18, color: Tokens.ink),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                _items.isEmpty
-                    ? 'Attachments'
-                    : 'Attachments (${_items.length}/${widget.maxFiles})',
-                style: TextStyle(
-                  fontFamily: Tokens.fontFamily,
-                  fontSize: Tokens.typeSm,
-                  fontWeight: FontWeight.w600,
-                  color: Tokens.ink,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AttachmentPin(size: 18, color: Tokens.ink),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    _items.isEmpty
+                        ? 'Attachments'
+                        : 'Attachments (${_items.length}/${widget.maxFiles})',
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeSm,
+                      fontWeight: FontWeight.w600,
+                      color: Tokens.ink,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-            TextButton.icon(
+            TextButton(
               onPressed: canAdd ? _add : null,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: const Text('Add files'),
+              child: const Text('Add files'),
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../icons.dart';
 import '../tokens.dart';
@@ -34,11 +35,13 @@ class RoleShell extends StatelessWidget {
     return Scaffold(
       backgroundColor: Tokens.background,
       body: child,
-      bottomNavigationBar: _Bar(
-        destinations: destinations,
-        index: index,
-        onSelected: onSelected,
-      ),
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : _Bar(
+              destinations: destinations,
+              index: index,
+              onSelected: onSelected,
+            ),
     );
   }
 }
@@ -56,26 +59,46 @@ class _Bar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Tokens.surface,
-        border: Border(top: BorderSide(color: Tokens.line)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 58,
-          child: Row(
-            children: [
-              for (var i = 0; i < destinations.length; i++)
-                Expanded(
-                  child: _Item(
-                    destination: destinations[i],
-                    selected: i == index,
-                    onTap: () => onSelected(i),
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+      child: Center(
+        heightFactor: 1,
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: destinations.length > 4 ? 380 : 300,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: Tokens.isDark ? const Color(0xFF252A2D) : Tokens.nav,
+            border: Tokens.isDark
+                ? Border.all(color: const Color(0xFF404548))
+                : null,
+            borderRadius: BorderRadius.circular(Tokens.radiusFull),
+            boxShadow: Tokens.floatingShadow,
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Row(
+              children: [
+                for (var i = 0; i < destinations.length; i++)
+                  Expanded(
+                    flex: scale > 1.3 && index == i ? 2 : 1,
+                    child: _Item(
+                      destination: destinations[i],
+                      selected: index == i,
+                      showLabel: scale <= 1.3 || index == i,
+                      onTap: () {
+                        if (i != index) {
+                          HapticFeedback.selectionClick();
+                          onSelected(i);
+                        }
+                      },
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -87,54 +110,74 @@ class _Item extends StatelessWidget {
   const _Item({
     required this.destination,
     required this.selected,
+    required this.showLabel,
     required this.onTap,
   });
-
   final NavDestination destination;
   final bool selected;
+  final bool showLabel;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? Tokens.accent : Tokens.inkFaint;
+    final color = selected ? Colors.white : Tokens.navMuted;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: Tokens.motionBase);
     return Semantics(
       button: true,
       selected: selected,
       label: destination.label,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 28,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AppIcon(
-              selected ? destination.activeIcon : destination.icon,
-              size: IconSize.nav,
-              color: color,
-            ),
-            const SizedBox(height: 3),
-            Text(
-              destination.label,
-              maxLines: 1,
-              overflow: TextOverflow.clip,
-              style: TextStyle(
-                fontFamily: Tokens.fontFamily,
-                fontSize: 10.5,
-                height: 1.1,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: color,
+      child: Tooltip(
+        message: destination.label,
+        excludeFromSemantics: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(Tokens.radiusFull),
+          child: ExcludeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  AnimatedContainer(
+                    duration: duration,
+                    curve: Curves.easeOut,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? const Color(0xFF383E41)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: AppIcon(
+                      selected ? destination.activeIcon : destination.icon,
+                      size: 19,
+                      color: color,
+                    ),
+                  ),
+                  if (showLabel)
+                    Text(
+                      destination.label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        fontSize: 11,
+                        height: 1.35,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: color,
+                      ),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: 3),
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(
-                color: selected ? Tokens.accent : Colors.transparent,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
