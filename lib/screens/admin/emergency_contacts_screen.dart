@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/ops.dart';
@@ -12,16 +12,12 @@ import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/future_body.dart';
 import '../widgets/validators.dart';
 
-/// The society's emergency numbers.
-///
-/// The backend is the single source of truth: what is saved here is what the
-/// resident and guard apps list, and they update live. Each number can be shown
-/// to residents, guards or both, and categories can be your own.
 class EmergencyContactsScreen extends StatefulWidget {
   const EmergencyContactsScreen({super.key});
 
   @override
-  State<EmergencyContactsScreen> createState() => _EmergencyContactsScreenState();
+  State<EmergencyContactsScreen> createState() =>
+      _EmergencyContactsScreenState();
 }
 
 class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
@@ -59,7 +55,8 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
         load: AppServices.instance.ops.managedContacts,
         emptyIcon: Icons2.emergency,
         emptyTitle: 'No contacts yet',
-        emptyMessage: 'Add the numbers people should dial in an emergency: police, fire, ambulance, the gate, the manager.',
+        emptyMessage:
+            'Add the numbers people should dial in an emergency: police, fire, ambulance, the gate, the manager.',
         builder: (context, items, reload) => ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: 96),
@@ -71,23 +68,46 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
               onTap: () => _edit(c),
               child: Row(
                 children: [
-                  AppIcon(Icons2.emergency, size: IconSize.header, color: Tokens.accent),
+                  AppIcon(
+                    Icons2.emergency,
+                    size: IconSize.header,
+                    color: Tokens.accent,
+                  ),
                   const SizedBox(width: Tokens.space4),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(c.name, style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w600, color: Tokens.ink)),
+                        Text(
+                          c.name,
+                          style: TextStyle(
+                            fontFamily: Tokens.fontFamily,
+                            fontWeight: FontWeight.w600,
+                            color: Tokens.ink,
+                          ),
+                        ),
                         Text(
                           '${c.categoryLabel} · ${Fmt.phone(c.phone)}',
-                          style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted),
+                          style: TextStyle(
+                            fontFamily: Tokens.fontFamily,
+                            fontSize: Tokens.typeSm,
+                            color: Tokens.inkMuted,
+                          ),
                         ),
                         const SizedBox(height: Tokens.space1),
                         Wrap(
                           spacing: Tokens.space1,
                           children: [
-                            MetaTag(c.visibleToResidents ? 'Residents' : 'Hidden from residents'),
-                            MetaTag(c.visibleToGuards ? 'Guards' : 'Hidden from guards'),
+                            MetaTag(
+                              c.visibleToResidents
+                                  ? 'Residents'
+                                  : 'Hidden from residents',
+                            ),
+                            MetaTag(
+                              c.visibleToGuards
+                                  ? 'Guards'
+                                  : 'Hidden from guards',
+                            ),
                           ],
                         ),
                       ],
@@ -95,21 +115,28 @@ class _EmergencyContactsScreenState extends State<EmergencyContactsScreen> {
                   ),
                   IconButton(
                     tooltip: 'Remove',
-                    icon: AppIcon(Icons2.delete, size: IconSize.row, color: Tokens.inkFaint),
+                    icon: AppIcon(
+                      Icons2.delete,
+                      size: IconSize.row,
+                      color: Tokens.inkFaint,
+                    ),
                     onPressed: () async {
                       final ok = await confirmDialog(
                         context,
                         title: 'Remove ${c.name}?',
-                        message: 'Residents and guards will no longer see this number.',
+                        message:
+                            'Residents and guards will no longer see this number.',
                         confirmLabel: 'Remove',
                       );
                       if (!ok || !context.mounted) return;
                       try {
                         await AppServices.instance.ops.deleteContact(c.id);
-                        if (context.mounted) showMessage(context, 'Contact removed.');
+                        if (context.mounted)
+                          showMessage(context, 'Contact removed.');
                         await reload();
                       } catch (e) {
-                        if (context.mounted) showMessage(context, friendlyError(e), error: true);
+                        if (context.mounted)
+                          showMessage(context, friendlyError(e), error: true);
                       }
                     },
                   ),
@@ -132,7 +159,16 @@ class _ContactForm extends StatefulWidget {
 }
 
 class _ContactFormState extends State<_ContactForm> {
-  static const _standard = <String>['POLICE', 'FIRE', 'HOSPITAL', 'AMBULANCE', 'GATE', 'MANAGER', 'SECURITY', 'OTHER'];
+  static const _standard = <String>[
+    'POLICE',
+    'FIRE',
+    'HOSPITAL',
+    'AMBULANCE',
+    'GATE',
+    'MANAGER',
+    'SECURITY',
+    'OTHER',
+  ];
 
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.contact?.name ?? '');
@@ -145,10 +181,13 @@ class _ContactFormState extends State<_ContactForm> {
   bool _custom_ = false;
   bool _busy = false;
   String? _error;
-  late Future<List<CategoryCount>> _used = AppServices.instance.ops.contactCategories();
+  late final Future<List<CategoryCount>> _used = AppServices.instance.ops
+      .contactCategories();
 
-  static String _label(String v) =>
-      v.split('_').map((w) => w.isEmpty ? w : '${w[0]}${w.substring(1).toLowerCase()}').join(' ');
+  static String _label(String v) => v
+      .split('_')
+      .map((w) => w.isEmpty ? w : '${w[0]}${w.substring(1).toLowerCase()}')
+      .join(' ');
 
   @override
   void initState() {
@@ -199,7 +238,12 @@ class _ContactFormState extends State<_ContactForm> {
   Widget build(BuildContext context) {
     final inset = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(Tokens.space5, Tokens.space5, Tokens.space5, Tokens.space5 + inset),
+      padding: EdgeInsets.fromLTRB(
+        Tokens.space5,
+        Tokens.space5,
+        Tokens.space5,
+        Tokens.space5 + inset,
+      ),
       child: SingleChildScrollView(
         child: Form(
           key: _form,
@@ -208,17 +252,36 @@ class _ContactFormState extends State<_ContactForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                widget.contact == null ? 'New emergency contact' : 'Edit contact',
-                style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeMd, fontWeight: FontWeight.w600, color: Tokens.ink),
+                widget.contact == null
+                    ? 'New emergency contact'
+                    : 'Edit contact',
+                style: TextStyle(
+                  fontFamily: Tokens.fontFamily,
+                  fontSize: Tokens.typeMd,
+                  fontWeight: FontWeight.w600,
+                  color: Tokens.ink,
+                ),
               ),
               const SizedBox(height: Tokens.space4),
-              TextFormField(controller: _name, validator: Validators.required, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name', hintText: 'MG Road Police Station')),
+              TextFormField(
+                controller: _name,
+                validator: Validators.required,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  hintText: 'MG Road Police Station',
+                ),
+              ),
               const SizedBox(height: Tokens.space3),
               TextFormField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                validator: (v) => (v ?? '').trim().length < 3 ? 'Enter a number' : null,
-                decoration: const InputDecoration(labelText: 'Phone', hintText: '100'),
+                validator: (v) =>
+                    (v ?? '').trim().length < 3 ? 'Enter a number' : null,
+                decoration: const InputDecoration(
+                  labelText: 'Phone',
+                  hintText: '100',
+                ),
               ),
               const SizedBox(height: Tokens.space3),
               FutureBuilder<List<CategoryCount>>(
@@ -231,11 +294,17 @@ class _ContactFormState extends State<_ContactForm> {
                   final all = [..._standard, ...extra];
                   final current = _custom_ ? '__custom' : _category;
                   return DropdownButtonFormField<String>(
-                    initialValue: all.contains(current) || current == '__custom' ? current : null,
+                    initialValue: all.contains(current) || current == '__custom'
+                        ? current
+                        : null,
                     decoration: const InputDecoration(labelText: 'Category'),
                     items: [
-                      for (final c in all) DropdownMenuItem(value: c, child: Text(_label(c))),
-                      const DropdownMenuItem(value: '__custom', child: Text('New category…')),
+                      for (final c in all)
+                        DropdownMenuItem(value: c, child: Text(_label(c))),
+                      const DropdownMenuItem(
+                        value: '__custom',
+                        child: Text('New category…'),
+                      ),
                     ],
                     onChanged: (v) => setState(() {
                       if (v == '__custom') {
@@ -250,33 +319,87 @@ class _ContactFormState extends State<_ContactForm> {
               ),
               if (_custom_) ...[
                 const SizedBox(height: Tokens.space3),
-                TextFormField(controller: _custom, validator: Validators.required, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Category name', hintText: 'Blood bank')),
+                TextFormField(
+                  controller: _custom,
+                  validator: Validators.required,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Category name',
+                    hintText: 'Blood bank',
+                  ),
+                ),
               ],
               const SizedBox(height: Tokens.space3),
-              TextFormField(controller: _notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Note (optional)', alignLabelWithHint: true)),
+              TextFormField(
+                controller: _notes,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Note (optional)',
+                  alignLabelWithHint: true,
+                ),
+              ),
               const SizedBox(height: Tokens.space4),
               Row(
                 children: [
-                  Expanded(child: Text('Show to residents', style: TextStyle(fontFamily: Tokens.fontFamily, color: Tokens.ink))),
-                  AppSwitch(value: _residents, onChanged: (v) => setState(() => _residents = v)),
+                  Expanded(
+                    child: Text(
+                      'Show to residents',
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        color: Tokens.ink,
+                      ),
+                    ),
+                  ),
+                  AppSwitch(
+                    value: _residents,
+                    onChanged: (v) => setState(() => _residents = v),
+                  ),
                 ],
               ),
               const SizedBox(height: Tokens.space2),
               Row(
                 children: [
-                  Expanded(child: Text('Show to guards', style: TextStyle(fontFamily: Tokens.fontFamily, color: Tokens.ink))),
-                  AppSwitch(value: _guards, onChanged: (v) => setState(() => _guards = v)),
+                  Expanded(
+                    child: Text(
+                      'Show to guards',
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        color: Tokens.ink,
+                      ),
+                    ),
+                  ),
+                  AppSwitch(
+                    value: _guards,
+                    onChanged: (v) => setState(() => _guards = v),
+                  ),
                 ],
               ),
               if (_error != null) ...[
                 const SizedBox(height: Tokens.space3),
-                Text(_error!, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.danger)),
+                Text(
+                  _error!,
+                  style: TextStyle(
+                    fontFamily: Tokens.fontFamily,
+                    fontSize: Tokens.typeSm,
+                    color: Tokens.danger,
+                  ),
+                ),
               ],
               const SizedBox(height: Tokens.space5),
               FilledButton(
                 onPressed: _busy ? null : _save,
-                style: FilledButton.styleFrom(backgroundColor: Tokens.accent, foregroundColor: Tokens.accentOn, minimumSize: const Size.fromHeight(48)),
-                child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Tokens.accent,
+                  foregroundColor: Tokens.accentOn,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Save'),
               ),
             ],
           ),

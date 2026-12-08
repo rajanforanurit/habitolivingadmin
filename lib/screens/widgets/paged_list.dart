@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
@@ -6,16 +6,6 @@ import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 
-/// A list backed by a paged endpoint.
-///
-/// Every list screen in the app does the same four things: fetch page 1, show
-/// skeletons, show a real empty state, and fetch the next page when the user
-/// reaches the end. That logic is identical everywhere, so it lives here rather
-/// than being copied into twenty screens and drifting.
-///
-/// The fetch is keyed by [fetch], and the widget re-fetches whenever that
-/// function's identity changes — which is how the caller wires a filter or a
-/// refresh.
 class PagedList<T> extends StatefulWidget {
   const PagedList({
     super.key,
@@ -30,7 +20,6 @@ class PagedList<T> extends StatefulWidget {
     this.autoLoadMore = true,
   });
 
-  /// Fetches one page. Page 1 is fetched on mount and on refresh.
   final Future<PageResult<T>> Function(int page) fetch;
 
   final Widget Function(BuildContext context, T item, int index) itemBuilder;
@@ -39,12 +28,10 @@ class PagedList<T> extends StatefulWidget {
   final IconData? emptyIcon;
   final bool separator;
 
-  /// Shown above the list, inside the scroll view, before the rows.
   final Widget? header;
 
   final EdgeInsets padding;
 
-  /// Load the next page when the user nears the end. Off for short lists.
   final bool autoLoadMore;
 
   @override
@@ -96,7 +83,6 @@ class _PagedListState<T> extends State<PagedList<T>> {
     await _fetch(page: 1, reset: true);
   }
 
-  /// Public so a screen's pull-to-refresh can call it without rebuilding.
   Future<void> refresh() => _reload();
 
   Future<void> loadMore() async {
@@ -180,10 +166,6 @@ class _PagedListState<T> extends State<PagedList<T>> {
     return RefreshIndicator(
       onRefresh: _reload,
       color: Tokens.accent,
-      // shrinkWrap: when PagedList is embedded in a scrollable page (an
-      // AppScaffold non-ScrollView body wraps in a scroll view), the inner
-      // ListView must size to its content instead of requiring unbounded
-      // height — otherwise the list collapses to zero and the screen is blank.
       child: ListView(
         controller: _scroll,
         padding: widget.padding,
@@ -225,7 +207,6 @@ class _PagedListState<T> extends State<PagedList<T>> {
   }
 }
 
-/// Convenience wrapper: [PagedList] inside an [AppScaffold] with a title.
 class PagedListScreen<T> extends StatefulWidget {
   const PagedListScreen({
     super.key,
@@ -254,14 +235,8 @@ class PagedListScreen<T> extends StatefulWidget {
   final Widget? floatingAction;
   final bool showBack;
 
-  /// Draw a hairline between rows inside one bordered container (the default),
-  /// or lay the rows out as separate items with no divider — for lists whose
-  /// items are already cards.
   final bool separator;
 
-  /// Changes whenever a list mutation happened, so the list re-fetches.
-  /// Callers that add/edit/delete rows pass this; without it a mutation leaves
-  /// a stale row on screen until the user pulls to refresh.
   final Object? refreshKey;
 
   @override
@@ -269,9 +244,6 @@ class PagedListScreen<T> extends StatefulWidget {
 }
 
 class _PagedListScreenState<T> extends State<PagedListScreen<T>> {
-  /// Keyed on [PagedListScreen.refreshKey]: when the caller changes it the list
-  /// is rebuilt, which re-fetches page 1. Without this, a create/edit/delete
-  /// leaves a stale row on screen until the user pulls to refresh.
   Key get _key => ValueKey<Object?>(widget.refreshKey);
 
   @override
@@ -284,8 +256,6 @@ class _PagedListScreenState<T> extends State<PagedListScreen<T>> {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                // Same rule as [AppScaffold]: the back circle starts on the
-                // page gutter, not at the raw edge.
                 Tokens.gutter,
                 Tokens.space4 + MediaQuery.of(context).padding.top,
                 Tokens.gutter,

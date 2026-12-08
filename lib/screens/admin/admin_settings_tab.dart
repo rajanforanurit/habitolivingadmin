@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
@@ -31,13 +31,6 @@ import 'emergency_contacts_screen.dart';
 import 'setup/roles_screen.dart';
 import 'setup/staff_screen.dart';
 
-/// Settings: everything that is not an everyday job.
-///
-/// A tab of its own in the bottom navigation (it used to be the "More" screen
-/// behind the three dots on Overview). It is what an admin opens when the
-/// building itself changes: a new gate, a new role, new staff — plus the
-/// shared, community and account options. Keeping that out of the tabs means the daily screens stay short, and
-/// the setup work is one place instead of six menus.
 class AdminSettingsTab extends StatelessWidget {
   const AdminSettingsTab({super.key});
 
@@ -74,10 +67,13 @@ class AdminSettingsTab extends StatelessWidget {
               children: [
                 ListRow(
                   title: 'Property details',
-                  subtitle: 'Towers, units and hospitals (set by the platform team)',
+                  subtitle:
+                      'Towers, units and hospitals (set by the platform team)',
                   icon: Icons2.property,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SocietyInfoScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const SocietyInfoScreen(),
+                    ),
                   ),
                 ),
                 const Hairline(),
@@ -141,7 +137,9 @@ class AdminSettingsTab extends StatelessWidget {
                   subtitle: 'Live alarms, who raised them, responses',
                   icon: Icons2.panic,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const EmergencyAlarmsScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const EmergencyAlarmsScreen(),
+                    ),
                   ),
                 ),
                 const Hairline(),
@@ -159,7 +157,9 @@ class AdminSettingsTab extends StatelessWidget {
                   subtitle: 'Call residents and guards in the app',
                   icon: Icons2.phone,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CallContactsScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const CallContactsScreen(),
+                    ),
                   ),
                 ),
                 const Hairline(),
@@ -168,7 +168,9 @@ class AdminSettingsTab extends StatelessWidget {
                   subtitle: 'Sign-ins and access errors in your society',
                   icon: Icons2.monitoring,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PlatformMonitorScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const PlatformMonitorScreen(),
+                    ),
                   ),
                 ),
               ],

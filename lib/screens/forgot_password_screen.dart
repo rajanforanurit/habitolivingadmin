@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:habitoliving_shared/services/api_client.dart';
@@ -7,10 +7,6 @@ import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'auth/login_screen.dart';
 
-/// Forgot password: request a reset code.
-///
-/// Step one of two. The user enters their mobile, gets a code by SMS, and moves
-/// to [ResetPasswordScreen] to choose a new password.
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -194,7 +190,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 }
 
-/// Step two: choose a new password with the code from step one.
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key, required this.mobile, this.initialOtp});
 
@@ -561,7 +556,6 @@ class _SentBox extends StatelessWidget {
   }
 }
 
-/// Shared input decoration for the auth forms.
 InputDecoration fieldDecoration({
   required String hint,
   required IconData icon,

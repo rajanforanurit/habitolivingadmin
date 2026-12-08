@@ -1,17 +1,11 @@
 import '../services/format.dart';
+import 'attachments.dart';
 import 'json.dart';
 
-/// Resident-facing domain models.
-///
-/// Every type here mirrors a real backend payload. Where the backend nests an
-/// entity (`{ userId, user: {...} }`), the nested form wins and the flat form is
-/// a fallback, because that is how the API actually shapes data.
-
-// ------------------------------------------------------------------ notices
+export 'attachments.dart' show FileAttachment, AttachmentKind;
 
 enum NoticeKind { announcement, emergency, circular, event }
 
-/// Human label for a notice kind.
 extension NoticeKindLabel on NoticeKind {
   String get label => switch (this) {
     NoticeKind.announcement => 'Notice',
@@ -73,10 +67,8 @@ class Notice {
     _ => NoticeKind.announcement,
   };
 
-  /// True when the body is longer than the card shows.
   bool get isLong => body.length > 180;
 
-  /// First line of the body, for cards.
   String get preview {
     final source = (summary != null && summary!.trim().isNotEmpty)
         ? summary!
@@ -87,8 +79,6 @@ class Notice {
         : '${firstLine.substring(0, 140)}…';
   }
 }
-
-// --------------------------------------------------------------- invoices
 
 enum InvoiceStatusValue { unpaid, partiallyPaid, paid, overdue, cancelled }
 
@@ -220,8 +210,6 @@ class PaymentReceipt {
   final String? note;
 }
 
-/// The result of starting a payment. The backend uses a mock gateway in
-/// development and returns the fields needed to settle it.
 class PaymentStart {
   const PaymentStart({
     required this.paymentId,
@@ -245,14 +233,10 @@ class PaymentStart {
   final Map<String, dynamic>? checkout;
   final Map<String, dynamic>? devHint;
 
-  /// In development the mock gateway hands back a payment id and signature that
-  /// settle the payment. Present only when the backend is in dev mode.
   String? get devPaymentId => asStringOrNull(devHint?['paymentId']);
   String? get devSignature => asStringOrNull(devHint?['signature']);
   bool get hasDevHint => devHint != null;
 }
-
-// --------------------------------------------------------------- visitors
 
 enum VisitorStatusValue {
   expected,
@@ -266,7 +250,6 @@ enum VisitorStatusValue {
   expired,
 }
 
-/// Human labels for the visitor lifecycle, shared by every visitor card.
 extension VisitorStatusLabel on VisitorStatusValue {
   String get label => switch (this) {
     VisitorStatusValue.expected => 'Expected',
@@ -280,7 +263,6 @@ extension VisitorStatusLabel on VisitorStatusValue {
     VisitorStatusValue.expired => 'Expired',
   };
 
-  /// Whether the status reads as a positive outcome.
   bool get isPositive =>
       this == VisitorStatusValue.approved ||
       this == VisitorStatusValue.checkedIn;
@@ -354,7 +336,6 @@ class Visitor {
       };
 }
 
-/// An invitation the resident created for a guest.
 class VisitorInvitation {
   const VisitorInvitation({
     required this.id,
@@ -467,8 +448,6 @@ class Delivery {
       };
 }
 
-// ---------------------------------------------------------------- amenities
-
 class Amenity {
   const Amenity({
     required this.id,
@@ -545,19 +524,14 @@ class Booking {
   final double amount;
   final String? flatLabel;
 
-  /// A booking can be cancelled while it is still pending or confirmed — once
-  /// the slot has passed there is nothing to cancel.
   bool get isCancellable =>
       status.toUpperCase() == 'PENDING' ||
       status.toUpperCase() == 'CONFIRMED' ||
       status.toUpperCase() == 'BOOKED';
 
-  /// The slot as a date-time when the backend sends one; the slot label is the
-  /// fallback because `slot` is free text.
   DateTime? get startAt => date;
 }
 
-/// One bookable slot on a date.
 class Slot {
   const Slot({
     required this.id,
@@ -581,8 +555,6 @@ class Slot {
   final bool available;
   final double fee;
 }
-
-// --------------------------------------------------------------- helpdesk
 
 enum ComplaintStatusValue {
   open,
@@ -651,8 +623,6 @@ class Complaint {
 
   bool get canReopen => isClosed;
 
-  /// Human label for [status]. The backend uses a wider set of statuses than the
-  /// enum models, so anything unrecognised falls back to a readable form.
   String get statusLabel => switch (status) {
     ComplaintStatusValue.open => 'Open',
     ComplaintStatusValue.assigned => 'Assigned',
@@ -675,7 +645,6 @@ class Complaint {
       };
 }
 
-/// A message on a complaint thread.
 class ComplaintComment {
   const ComplaintComment({
     required this.id,
@@ -685,9 +654,6 @@ class ComplaintComment {
     this.createdAt,
   });
 
-  /// The backend returns `{ authorId, authorRole, message, isInternal, at }`.
-  /// There is no `author.name`, so the role decides the label: the resident's
-  /// own messages read as "You", everything else as the office that answered.
   factory ComplaintComment.fromJson(Map<String, dynamic> json) {
     final role = asStringOrNull(json['authorRole']);
     return ComplaintComment(
@@ -720,8 +686,6 @@ class ComplaintComment {
   final DateTime? createdAt;
 }
 
-// ---------------------------------------------------------------- community
-
 class Post {
   const Post({
     required this.id,
@@ -737,6 +701,8 @@ class Post {
     this.images = const [],
     this.poll,
     this.kind,
+    this.attachments = const [],
+    this.imageCount = 0,
   });
 
   factory Post.fromJson(Map<String, dynamic> json) {
@@ -758,8 +724,21 @@ class Post {
       images: asMapList(json['images'] ?? json['fileIds']),
       poll: asMapOrNull(json['poll']),
       kind: asStringOrNull(json['kind']),
+      attachments: FileAttachment.listFrom(json),
+      imageCount: asList(json['images'] ?? json['fileIds']).length,
     );
   }
+
+  /// Documents attached to the post (PDF, Excel, images).
+  final List<FileAttachment> attachments;
+
+  /// Number of photos on the post (the backend sends their ids).
+  final int imageCount;
+
+  /// Drives the pin icon: any document or photo attached.
+  bool get hasAttachments => attachments.isNotEmpty || imageCount > 0;
+
+  int get attachmentCount => attachments.length + imageCount;
 
   final String id;
   final String title;
@@ -777,20 +756,17 @@ class Post {
 
   bool get isDraft => status.toUpperCase() == 'DRAFT';
 
-  /// The card body: the title when there is one, otherwise the first lines.
   String get preview {
     if (title.isNotEmpty) return title;
     return body.trim().split('\n').take(3).join(' ');
   }
 
-  /// Trims a long body for the feed, preserving the full text for detail.
   String get excerpt {
     final flat = body.replaceAll(RegExp(r'\s+'), ' ').trim();
     return flat.length <= 220 ? flat : '${flat.substring(0, 220)}…';
   }
 }
 
-/// A poll attached to a community post.
 class Poll {
   const Poll({
     required this.id,
@@ -847,8 +823,6 @@ class PollOption {
   final double percent;
 }
 
-// -------------------------------------------------------------- directory
-
 class DirectoryEntry {
   const DirectoryEntry({
     required this.id,
@@ -889,9 +863,6 @@ class DirectoryEntry {
   }
 }
 
-// ------------------------------------------------------------------- misc
-
-/// A notification in the user's inbox.
 class AppNotification {
   const AppNotification({
     required this.id,
@@ -927,7 +898,6 @@ class AppNotification {
 
   bool get isRead => readAt != null;
 
-  /// A route hint from the payload so a tap opens the right screen.
   String? get route {
     final r = data['route'];
     if (r is String && r.isNotEmpty) return r;
@@ -945,7 +915,6 @@ class AppNotification {
   }
 }
 
-/// A family member's attendance record for a domestic helper.
 class AttendanceRecord {
   const AttendanceRecord({
     required this.id,
@@ -968,7 +937,6 @@ class AttendanceRecord {
   final String? markedBy;
 }
 
-/// A domestic helper employed by the resident's flat.
 class DomesticHelper {
   const DomesticHelper({
     required this.id,
@@ -1009,7 +977,6 @@ class DomesticHelper {
   final DateTime? joinedAt;
 }
 
-/// A service provider available to hire.
 class ServiceProvider {
   const ServiceProvider({
     required this.id,
@@ -1044,7 +1011,6 @@ class ServiceProvider {
   final String? description;
 }
 
-/// An emergency contact (society emergency numbers).
 class EmergencyContact {
   const EmergencyContact({
     required this.id,
@@ -1075,7 +1041,6 @@ class EmergencyContact {
   final String? description;
 }
 
-/// An incident reported by a resident or guard.
 class Incident {
   const Incident({
     required this.id,
@@ -1106,7 +1071,6 @@ class Incident {
   final DateTime? createdAt;
 }
 
-/// A vehicle registered to the resident's flat.
 class Vehicle {
   const Vehicle({
     required this.id,
@@ -1140,7 +1104,6 @@ class Vehicle {
   final String? parkingSlot;
   final String? status;
 
-  /// "Hyundai Creta" when both are known, else the type.
   String get description {
     if (brand != null && model != null) return '$brand $model';
     if (brand != null) return brand!;
@@ -1148,7 +1111,6 @@ class Vehicle {
   }
 }
 
-/// A parking slot.
 class ParkingSlot {
   const ParkingSlot({
     required this.id,
@@ -1179,7 +1141,6 @@ class ParkingSlot {
   final String? flatLabel;
 }
 
-/// A personal or society document.
 class DocumentRecord {
   const DocumentRecord({
     required this.id,
@@ -1223,7 +1184,6 @@ class DocumentRecord {
   bool get isSocietyDoc => scope.toUpperCase() == 'SOCIETY';
 }
 
-/// A listing in the marketplace.
 class Listing {
   const Listing({
     required this.id,
@@ -1276,7 +1236,6 @@ class Listing {
   final bool isMine;
   final bool isFavourite;
 
-  /// The first image, as a URL or file id, for a card thumbnail.
   String? get imageUrl {
     for (final image in images) {
       final url = asStringOrNull(image['url'] ?? image['fileUrl']);
@@ -1287,11 +1246,9 @@ class Listing {
     return null;
   }
 
-  /// A price for a listing card: money for a sale, per-month for a rent.
   String get priceLabel => Fmt.money(price);
 }
 
-/// A property listing (sale, rent, PG).
 class PropertyListing {
   const PropertyListing({
     required this.id,
@@ -1350,28 +1307,20 @@ class PropertyListing {
   final bool isMine;
   final bool isFavourite;
 
-  /// The listing type as a short word: "For sale" / "To let".
   String get purpose => type;
 
-  /// When the listing was posted (alias used by the resident card).
   DateTime? get postedAt => createdAt;
 
-  /// Bedrooms, when the office recorded them.
   int? get bedrooms => bhk;
 
-  /// The flat label is not on the public card; the title carries it.
   String? get flatLabel => null;
 
-  /// What to show where a price would be: money, plus "/month" for a rental.
   String get priceLabel => type.toUpperCase().contains('RENT')
       ? '${Fmt.money(price)}/mo'
       : Fmt.money(price);
 
-  /// The owner's phone is not exposed on the resident card — the enquiry form
-  /// is the supported path, so the call action is absent by design.
   String? get postedByPhone => null;
 
-  /// "3 BHK · 1,450 sq ft" when the details are present.
   String? get spec {
     final parts = <String>[
       if (bhk != null) '$bhk BHK',
@@ -1392,7 +1341,6 @@ class PropertyListing {
   }
 }
 
-/// An inquiry from an interested resident about a property.
 class PropertyInquiry {
   const PropertyInquiry({
     required this.id,
@@ -1428,7 +1376,6 @@ class PropertyInquiry {
   final DateTime? createdAt;
 }
 
-/// A chat conversation.
 class Conversation {
   const Conversation({
     required this.id,
@@ -1467,7 +1414,6 @@ class Conversation {
   final String? participantRole;
 }
 
-/// One message in a conversation.
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -1498,7 +1444,6 @@ class ChatMessage {
   final DateTime? readAt;
 }
 
-/// A lost-and-found report.
 class LostFoundItem {
   const LostFoundItem({
     required this.id,
@@ -1532,12 +1477,10 @@ class LostFoundItem {
   final String? reportedBy;
 }
 
-/// Humanizes a value that may be absent: `null` stays `null`.
 String? _optionalHumanized(dynamic v) {
   final s = asStringOrNull(v);
   if (s == null || s.trim().isEmpty) return null;
   return humanize(s);
 }
 
-/// Reads a numeric value that may be absent.
 double? _optionalDouble(dynamic v) => asDoubleOrNull(v);

@@ -1,15 +1,12 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'future_body.dart';
 
-/// Shows an uploaded file by id. Images are rendered; anything else (a PDF
-/// floor plan, say) shows a document tile, since a PDF renderer is not part of
-/// the app.
 class FilePreview extends StatefulWidget {
   const FilePreview({super.key, required this.fileId, this.height = 180});
 
@@ -41,7 +38,9 @@ class _FilePreviewState extends State<FilePreview> {
       builder: (context, snap) {
         Widget child;
         if (snap.connectionState != ConnectionState.done) {
-          child = const Center(child: CircularProgressIndicator(strokeWidth: 2));
+          child = const Center(
+            child: CircularProgressIndicator(strokeWidth: 2),
+          );
         } else if (snap.hasError) {
           child = _Tile(
             icon: Icons2.error,
@@ -58,10 +57,17 @@ class _FilePreviewState extends State<FilePreview> {
                 child: InteractiveViewer(child: Image.memory(snap.data!)),
               ),
             ),
-            child: Image.memory(snap.data!, fit: BoxFit.cover, width: double.infinity),
+            child: Image.memory(
+              snap.data!,
+              fit: BoxFit.cover,
+              width: double.infinity,
+            ),
           );
         } else {
-          child = const _Tile(icon: Icons2.documents, label: 'Document attached (PDF)');
+          child = const _Tile(
+            icon: Icons2.documents,
+            label: 'Document attached (PDF)',
+          );
         }
         return ClipRRect(
           borderRadius: BorderRadius.circular(Tokens.radiusMd),

@@ -1,12 +1,5 @@
 import 'json.dart';
 
-/// Society, tower, floor and flat.
-///
-/// These four types are the backbone of the app: every row of data is attached
-/// to a flat, and every flat is inside a society the user belongs to. The
-/// shapes mirror the backend enums in
-/// `backend/src/common/constants/enums.ts`.
-
 class Society {
   const Society({
     required this.id,
@@ -45,8 +38,6 @@ class Society {
   final String? state;
   final DateTime? createdAt;
 
-  /// One-line location, e.g. "Patna, Bihar". Null when the backend has no
-  /// address at all.
   String? get location {
     final parts = [
       city,
@@ -102,7 +93,6 @@ class Floor {
   final int flats;
 }
 
-/// A flat (apartment unit) in a society.
 class Flat {
   const Flat({
     required this.id,
@@ -145,14 +135,12 @@ class Flat {
   final int? areaSqft;
   final String occupancy;
 
-  /// "B-1204 · Tower B", or just the label when the tower is unknown.
   String get qualified {
     if (towerName == null || towerName!.isEmpty) return label;
     return '$label · $towerName';
   }
 }
 
-/// A resident record: a user attached to a flat with a role.
 class Resident {
   const Resident({
     required this.id,
@@ -166,11 +154,14 @@ class Resident {
     this.userType = 'RESIDENT',
     this.joinedAt,
     this.permissions = const {},
+    this.towerName,
+    this.ownerName,
+    this.ownerMobile,
+    this.rejectionReason,
+    this.approvedAt,
   });
 
   factory Resident.fromJson(Map<String, dynamic> json) {
-    // The backend nests the user: { userId, user: { name, mobile, email } }.
-    // Some admin list endpoints flatten it. Read both.
     final user = asMapOrNull(json['user']);
     final flat = asMapOrNull(json['flat']);
     return Resident(
@@ -203,6 +194,11 @@ class Resident {
       permissions: asMap(
         json['permissions'],
       ).map((k, v) => MapEntry(k, v == true)),
+      towerName: asStringOrNull(asMapOrNull(json['tower'])?['name']),
+      ownerName: asStringOrNull(asMapOrNull(json['owner'])?['name']),
+      ownerMobile: asStringOrNull(asMapOrNull(json['owner'])?['mobile']),
+      rejectionReason: asStringOrNull(json['rejectionReason']),
+      approvedAt: asDateOrNull(json['approvedAt']),
     );
   }
 
@@ -217,9 +213,23 @@ class Resident {
   final Flat? flat;
   final DateTime? joinedAt;
   final Map<String, bool> permissions;
+
+  final String? towerName;
+
+  final String? ownerName;
+  final String? ownerMobile;
+  final String? rejectionReason;
+  final DateTime? approvedAt;
+
+  bool get isOwner => residentType.toUpperCase() == 'OWNER';
+  bool get isTenant => residentType.toUpperCase() == 'TENANT';
+
+  String get unitLabel => [
+    if (towerName != null && towerName!.isNotEmpty) towerName!,
+    flat?.label ?? 'No flat',
+  ].join(' · ');
 }
 
-/// The user's membership of one society.
 class Membership {
   const Membership({
     required this.id,
@@ -258,7 +268,6 @@ class Membership {
 
   bool get isAdmin => role.toUpperCase().contains('ADMIN');
 
-  /// "Green Valley · B-1204" for a member with one flat.
   String get summary {
     if (flats.isEmpty) return societyName;
     final labels = flats.map((f) => f.label).join(', ');
@@ -266,7 +275,6 @@ class Membership {
   }
 }
 
-/// A membership request the user has made to join a society.
 class SocietyRequest {
   const SocietyRequest({
     required this.id,
@@ -308,7 +316,6 @@ class SocietyRequest {
   final int documentCount;
 }
 
-/// A family member attached to the resident's flat.
 class FamilyMember {
   const FamilyMember({
     required this.id,
@@ -343,7 +350,6 @@ class FamilyMember {
   final String? status;
 }
 
-/// A move-in / move-out request.
 class MoveRequest {
   const MoveRequest({
     required this.id,

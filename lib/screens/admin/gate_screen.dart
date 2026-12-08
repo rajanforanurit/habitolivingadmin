@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -13,11 +13,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// The gate from the admin's seat: who is inside, and what walked through today.
-///
-/// Read-only on purpose. Decisions belong to the residents and the guards; the
-/// admin opens this to answer "is anyone in the tower right now?" and to see
-/// whether the rules are working.
 class GateScreen extends StatefulWidget {
   const GateScreen({super.key});
 
@@ -36,8 +31,6 @@ class _GateScreenState extends State<GateScreen> {
   void initState() {
     super.initState();
     _reload();
-    // Entry, exit and denial stream in from the guards, so "inside right now"
-    // is live rather than as old as the last pull.
     for (final e in const [
       Events.visitorEntered,
       Events.visitorExited,
@@ -45,11 +38,13 @@ class _GateScreenState extends State<GateScreen> {
       Events.visitorDecision,
       Events.visitorOverstay,
     ]) {
-      _unsubscribers.add(AppServices.instance.socket.on(e, (_) {
-        if (!mounted) return;
-        _reload();
-        setState(() => _revision++);
-      }));
+      _unsubscribers.add(
+        AppServices.instance.socket.on(e, (_) {
+          if (!mounted) return;
+          _reload();
+          setState(() => _revision++);
+        }),
+      );
     }
   }
 

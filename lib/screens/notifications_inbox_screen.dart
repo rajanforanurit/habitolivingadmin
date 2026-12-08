@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/models/resident.dart';
@@ -16,12 +16,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import '../app.dart';
 
-/// The notification inbox: the durable record of everything the app pushed.
-///
-/// Push messages are a delivery channel, not storage — a notification the user
-/// misses is still here. Tapping a row marks it read and routes through
-/// [PushRouter] when the payload carries a deep link, so the inbox and a tapped
-/// push behave identically.
 class NotificationsInboxScreen extends StatefulWidget {
   const NotificationsInboxScreen({super.key});
 
@@ -45,8 +39,6 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
     super.initState();
     _load();
     _unsubscribe = AppServices.instance.socket.on(Events.notification, (_) {
-      // Debounce: a burst of pushes (visitor + delivery + chat) should not
-      // spawn five list fetches.
       _liveReload?.cancel();
       _liveReload = Timer(const Duration(milliseconds: 400), _load);
     });
@@ -99,9 +91,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
     if (note.readAt == null) {
       try {
         await _api.markRead(note.id);
-      } catch (_) {
-        // A failed mark-read must not block opening the item.
-      }
+      } catch (_) {}
       if (mounted) {
         setState(() {
           _page = PageResult(
@@ -158,9 +148,6 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(
-              // Tighter than the page gutter: the rows are a dense list, and the
-              // full 20px on top of the row's own inner padding pushed the text
-              // further in than the header above it.
               Tokens.space4,
               Tokens.space2,
               Tokens.space4,
@@ -221,9 +208,6 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
         children: [
           for (final note in items) ...[
             _NotificationRow(note: note, onTap: () => _open(note)),
-            // Aligned with where the row's text starts: page gutter + row
-            // padding + icon + gap, so the divider reads as an underline of
-            // the text column rather than a line across the circle.
             const Hairline(indent: 52),
           ],
           if (_page?.hasMore == true)

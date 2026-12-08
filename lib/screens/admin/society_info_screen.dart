@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/ops.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
@@ -10,11 +10,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import '../widgets/file_preview.dart';
 import '../widgets/future_body.dart';
 
-/// Property details, floor plans and hospitals, as set up by the platform team.
-///
-/// Read-only on purpose: these are maintained by the Super Admin so they
-/// cannot be lost to a mistaken edit. A society admin who needs a change asks
-/// the platform team.
 class SocietyInfoScreen extends StatelessWidget {
   const SocietyInfoScreen({super.key});
 
@@ -37,12 +32,21 @@ class SocietyInfoScreen extends StatelessWidget {
                 color: Tokens.accentTint,
                 child: Row(
                   children: [
-                    AppIcon(Icons2.info, size: IconSize.row, color: Tokens.accent),
+                    AppIcon(
+                      Icons2.info,
+                      size: IconSize.row,
+                      color: Tokens.accent,
+                    ),
                     const SizedBox(width: Tokens.space3),
                     Expanded(
                       child: Text(
                         'Managed by the platform team and shown to your residents. To change it, contact support.',
-                        style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.ink, height: 1.4),
+                        style: TextStyle(
+                          fontFamily: Tokens.fontFamily,
+                          fontSize: Tokens.typeSm,
+                          color: Tokens.ink,
+                          height: 1.4,
+                        ),
                       ),
                     ),
                   ],
@@ -50,20 +54,46 @@ class SocietyInfoScreen extends StatelessWidget {
               ),
               const SizedBox(height: Tokens.space5),
               if (d.isEmpty)
-                Panel(child: Text('The platform team has not added property details yet.', style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted)))
+                Panel(
+                  child: Text(
+                    'The platform team has not added property details yet.',
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeSm,
+                      color: Tokens.inkMuted,
+                    ),
+                  ),
+                )
               else ...[
                 Panel(
                   child: Column(
                     children: [
-                      DetailRow(label: 'Property', value: d.propertyName ?? info.societyName),
-                      if (info.code != null) DetailRow(label: 'Society code', value: info.code!),
-                      if (info.propertyType != null) DetailRow(label: 'Type', value: PropertyKind.label(info.propertyType)),
-                      if (d.totalTowers != null && d.totalTowers! > 0) DetailRow(label: 'Towers', value: '${d.totalTowers}'),
-                      if (d.totalFloors != null && d.totalFloors! > 0) DetailRow(label: 'Max floors', value: '${d.totalFloors}'),
-                      if (d.totalUnits != null) DetailRow(label: 'Units', value: '${d.totalUnits}'),
-                      if ((d.parkingInfo ?? '').isNotEmpty) DetailRow(label: 'Parking', value: d.parkingInfo!),
-                      if ((d.description ?? '').isNotEmpty) DetailRow(label: 'About', value: d.description!),
-                      if ((d.notes ?? '').isNotEmpty) DetailRow(label: 'Notes', value: d.notes!),
+                      DetailRow(
+                        label: 'Property',
+                        value: d.propertyName ?? info.societyName,
+                      ),
+                      if (info.code != null)
+                        DetailRow(label: 'Society code', value: info.code!),
+                      if (info.propertyType != null)
+                        DetailRow(
+                          label: 'Type',
+                          value: PropertyKind.label(info.propertyType),
+                        ),
+                      if (d.totalTowers != null && d.totalTowers! > 0)
+                        DetailRow(label: 'Towers', value: '${d.totalTowers}'),
+                      if (d.totalFloors != null && d.totalFloors! > 0)
+                        DetailRow(
+                          label: 'Max floors',
+                          value: '${d.totalFloors}',
+                        ),
+                      if (d.totalUnits != null)
+                        DetailRow(label: 'Units', value: '${d.totalUnits}'),
+                      if ((d.parkingInfo ?? '').isNotEmpty)
+                        DetailRow(label: 'Parking', value: d.parkingInfo!),
+                      if ((d.description ?? '').isNotEmpty)
+                        DetailRow(label: 'About', value: d.description!),
+                      if ((d.notes ?? '').isNotEmpty)
+                        DetailRow(label: 'Notes', value: d.notes!),
                     ],
                   ),
                 ),
@@ -78,7 +108,8 @@ class SocietyInfoScreen extends StatelessWidget {
                           if (i > 0) const Hairline(),
                           ListRow(
                             title: d.towers[i].name,
-                            subtitle: '${d.towers[i].totalUnits} ${d.towers[i].totalUnits == 1 ? 'flat' : 'flats'}',
+                            subtitle:
+                                '${d.towers[i].totalUnits} ${d.towers[i].totalUnits == 1 ? 'flat' : 'flats'}',
                             icon: Icons2.tower,
                             dense: true,
                             showChevron: false,
@@ -95,7 +126,8 @@ class SocietyInfoScreen extends StatelessWidget {
                   Panel(
                     child: DetailRow(
                       label: 'Houses',
-                      value: '${d.singleFamily!.totalHouses} · ${d.singleFamily!.labelAt(0)} … ${d.singleFamily!.labelAt(d.singleFamily!.totalHouses - 1)}',
+                      value:
+                          '${d.singleFamily!.totalHouses} · ${d.singleFamily!.labelAt(0)} … ${d.singleFamily!.labelAt(d.singleFamily!.totalHouses - 1)}',
                     ),
                   ),
                 ],
@@ -110,9 +142,23 @@ class SocietyInfoScreen extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(plan.title, style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w600, color: Tokens.ink)),
+                            Text(
+                              plan.title,
+                              style: TextStyle(
+                                fontFamily: Tokens.fontFamily,
+                                fontWeight: FontWeight.w600,
+                                color: Tokens.ink,
+                              ),
+                            ),
                             if ((plan.description ?? '').isNotEmpty)
-                              Text(plan.description!, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted)),
+                              Text(
+                                plan.description!,
+                                style: TextStyle(
+                                  fontFamily: Tokens.fontFamily,
+                                  fontSize: Tokens.typeSm,
+                                  color: Tokens.inkMuted,
+                                ),
+                              ),
                             if (plan.fileId != null) ...[
                               const SizedBox(height: Tokens.space3),
                               FilePreview(fileId: plan.fileId!),
@@ -127,7 +173,16 @@ class SocietyInfoScreen extends StatelessWidget {
               const SectionLabel('Hospitals'),
               const SizedBox(height: Tokens.space2),
               if (info.hospitals.isEmpty)
-                Panel(child: Text('No hospitals added yet.', style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted)))
+                Panel(
+                  child: Text(
+                    'No hospitals added yet.',
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeSm,
+                      color: Tokens.inkMuted,
+                    ),
+                  ),
+                )
               else
                 Panel(
                   child: Column(
@@ -138,7 +193,8 @@ class SocietyInfoScreen extends StatelessWidget {
                           title: info.hospitals[i].name,
                           subtitle: [
                             Fmt.phone(info.hospitals[i].phone),
-                            if (info.hospitals[i].distanceKm != null) '${info.hospitals[i].distanceKm} km',
+                            if (info.hospitals[i].distanceKm != null)
+                              '${info.hospitals[i].distanceKm} km',
                             if (info.hospitals[i].open24x7) '24×7',
                           ].join(' · '),
                           icon: Icons2.emergency,

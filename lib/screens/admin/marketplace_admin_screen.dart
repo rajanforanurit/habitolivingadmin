@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -12,12 +12,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Marketplace, from the admin's seat: listings, categories and the reports
-/// residents file against each other.
-///
-/// Listings in APPROVED or PUBLISHED state are live for the society. Removing
-/// one is a moderation action — the audit trail records who removed it and
-/// why. Categories power the sell flow, so a typo there shows up for everyone.
 class MarketplaceAdminScreen extends StatefulWidget {
   const MarketplaceAdminScreen({super.key});
 
@@ -115,8 +109,6 @@ class _Tabs extends StatelessWidget {
     );
   }
 }
-
-// ---------------------------------------------------------------- listings
 
 class _ListingsTab extends StatefulWidget {
   const _ListingsTab();
@@ -398,8 +390,6 @@ class _ListingRow extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------- categories
-
 class _CategoriesTab extends StatefulWidget {
   const _CategoriesTab();
 
@@ -595,8 +585,6 @@ class _CategoryDialogState extends State<_CategoryDialog> {
     );
   }
 }
-
-// ---------------------------------------------------------------- reports
 
 class _ReportsTab extends StatefulWidget {
   const _ReportsTab();

@@ -1,5 +1,3 @@
-/// Data models mirroring the backend auth payloads
-/// (`GET /auth/me` and `POST /auth/login` → `data.user` / `data.societies`).
 library;
 
 import 'json.dart';
@@ -33,7 +31,7 @@ class AppUser {
   final String name;
   final String mobile;
   final String? email;
-  final String userType; // SUPER_ADMIN | SOCIETY_ADMIN | GUARD | RESIDENT
+  final String userType;
   final bool isActive;
   final bool isMobileVerified;
   final bool mustChangePassword;
@@ -85,12 +83,11 @@ class SocietyMembership {
 
   final String societyId;
   final String societyName;
-  final String role; // SUPER_ADMIN | SOCIETY_ADMIN | GUARD | RESIDENT
-  final String status; // e.g. APPROVED
+  final String role;
+  final String status;
   final List<MemberFlat> flats;
 }
 
-/// Full session identity returned by `/auth/login` and `/auth/me`.
 class AuthIdentity {
   const AuthIdentity({
     required this.user,
@@ -112,7 +109,6 @@ class AuthIdentity {
   final List<SocietyMembership> societies;
   final String? activeSocietyId;
 
-  /// The membership for the active society, if there is one.
   SocietyMembership? get activeMembership {
     if (societies.isEmpty) return null;
     final id = activeSocietyId;
@@ -124,7 +120,6 @@ class AuthIdentity {
     return societies.first;
   }
 
-  /// Every flat the user belongs to, across societies, for pickers.
   List<MemberFlat> get allFlats =>
       societies.expand((s) => s.flats).toList(growable: false);
 
@@ -134,7 +129,6 @@ class AuthIdentity {
   bool get isResident => user.userType == 'RESIDENT';
 }
 
-/// Token pair returned by login / refresh / switch-society.
 class AuthTokens {
   const AuthTokens({
     required this.accessToken,
@@ -158,10 +152,6 @@ class AuthTokens {
   final String? societyId;
 }
 
-/// The four roles the platform supports.
-///
-/// Mirrors `UserType` in `backend/src/common/constants/enums.ts`. The wire
-/// value is what the API sends; the Dart value is what the UI switches on.
 enum UserRole {
   superAdmin('SUPER_ADMIN'),
   societyAdmin('SOCIETY_ADMIN'),
@@ -180,7 +170,6 @@ enum UserRole {
     };
   }
 
-  /// True for the two admin roles, which share a lot of screens.
   bool get isAdmin =>
       this == UserRole.superAdmin || this == UserRole.societyAdmin;
 }

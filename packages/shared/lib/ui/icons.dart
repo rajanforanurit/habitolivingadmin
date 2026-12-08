@@ -1,33 +1,18 @@
-// `shadcn_flutter` re-exports the Lucide icon set (LucideIcons) and the widget
-// layer. Icon sizes and colours are defined at the bottom of this file.
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'tokens.dart';
 
-/// The icon set.
-///
-/// Lucide ships with shadcn_flutter (1,558 icons) and is the only family used
-/// in the app. Every icon is drawn from here so the stroke weight, optical size
-/// and colour rule stay consistent:
-///
-/// - Size: 16 (inline/meta), 18 (row icons), 20 (header/navigation), 24 (hero).
-/// - Colour: the icon takes the text role of its container. `iconColor(context)`
-///   returns the muted ink, `iconAccent` the accent, `iconDanger` the danger.
-/// - Icons never get their own colour in a list row.
 class Icons2 {
   Icons2._();
 
-  /// Alias: screens use `email` for a mail field.
   static const IconData email = Icons2.mail;
 
-  // ------------------------------------------------------------ navigation
   static const IconData home = LucideIcons.house;
   static const IconData community = LucideIcons.users;
   static const IconData payments = LucideIcons.receiptText;
   static const IconData help = LucideIcons.lifeBuoy;
   static const IconData profile = LucideIcons.userRound;
 
-  // --------------------------------------------------------------- resident
   static const IconData visitors = LucideIcons.userPlus;
   static const IconData amenities = LucideIcons.dumbbell;
   static const IconData marketplace = LucideIcons.store;
@@ -42,7 +27,6 @@ class Icons2 {
   static const IconData invoices = LucideIcons.fileSpreadsheet;
   static const IconData complaints = LucideIcons.ticket;
 
-  // ------------------------------------------------------------------ guard
   static const IconData guard = LucideIcons.shieldCheck;
   static const IconData gate = LucideIcons.doorOpen;
   static const IconData deliveries = LucideIcons.package;
@@ -50,7 +34,6 @@ class Icons2 {
   static const IconData incidents = LucideIcons.triangleAlert;
   static const IconData scan = LucideIcons.scanLine;
 
-  // ------------------------------------------------------------------ admin
   static const IconData approvals = LucideIcons.clipboardCheck;
   static const IconData residents = LucideIcons.contactRound;
   static const IconData roles = LucideIcons.keyRound;
@@ -64,14 +47,12 @@ class Icons2 {
   static const IconData communications = LucideIcons.send;
   static const IconData administrators = LucideIcons.userCog;
 
-  // ------------------------------------------------------------- super admin
   static const IconData societies = LucideIcons.building;
   static const IconData platform = LucideIcons.layoutDashboard;
   static const IconData monitoring = LucideIcons.activity;
   static const IconData audit = LucideIcons.history;
   static const IconData templates = LucideIcons.fileCog;
 
-  // ---------------------------------------------------------------- actions
   static const IconData add = LucideIcons.plus;
   static const IconData edit = LucideIcons.pencil;
   static const IconData delete = LucideIcons.trash2;
@@ -100,7 +81,6 @@ class Icons2 {
   static const IconData theme = LucideIcons.sunMoon;
   static const IconData switchIcon = LucideIcons.arrowLeftRight;
 
-  // ----------------------------------------------------------------- states
   static const IconData empty = LucideIcons.inbox;
   static const IconData error = LucideIcons.circleAlert;
   static const IconData warning = LucideIcons.triangleAlert;
@@ -109,7 +89,6 @@ class Icons2 {
   static const IconData info = LucideIcons.info;
   static const IconData offline = LucideIcons.cloudOff;
 
-  // ------------------------------------------------------------------- misc
   static const IconData flat = LucideIcons.doorClosed;
   static const IconData tower = LucideIcons.building2;
   static const IconData family = LucideIcons.usersRound;
@@ -130,7 +109,6 @@ class Icons2 {
   static const IconData wifiOff = LucideIcons.wifiOff;
 }
 
-/// Fixed icon sizes. Anything outside this list is a mistake.
 class IconSize {
   IconSize._();
 
@@ -140,20 +118,15 @@ class IconSize {
   static const double hero = 24;
   static const double empty = 32;
 
-  /// Bottom navigation: 22 reads as tappable without crowding the label.
   static const double nav = 22;
 }
 
-/// Default icon colour for chrome: the muted ink, so icons sit behind the text.
 Color iconColor(BuildContext context) => Tokens.inkFaint;
 
-/// Icon colour for a selected/active item.
 Color iconAccent(BuildContext context) => Tokens.accent;
 
-/// Icon colour for a destructive row.
 Color iconDanger(BuildContext context) => Tokens.danger;
 
-/// Standard icon widget: sized, coloured by role, with semantics for a11y.
 class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
@@ -179,7 +152,6 @@ class AppIcon extends StatelessWidget {
   }
 }
 
-// Convenience aliases used by screens.
 extension Icons2Aliases on Icons2 {
   static const IconData email = Icons2.mail;
 }

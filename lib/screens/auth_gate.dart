@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/services/auth_service.dart';
@@ -6,11 +6,6 @@ import 'auth/login_screen.dart';
 import 'root_shell.dart';
 import 'splash_screen.dart';
 
-/// Chooses what to show based on session state.
-///
-/// Three states: unknown (still restoring, show a splash), unauthenticated
-/// (login), authenticated (the role shell). The AnimatedSwitcher gives a short
-/// crossfade so a slow session restore does not flash the login screen.
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 

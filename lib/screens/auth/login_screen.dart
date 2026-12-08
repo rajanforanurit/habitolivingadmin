@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:habitoliving_shared/services/api_client.dart';
@@ -6,12 +6,8 @@ import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import '../forgot_password_screen.dart';
+import 'package:habitoliving_shared/services/errors.dart';
 
-/// Sign in.
-///
-/// Two methods, one screen: password and OTP. The layout keeps a single column
-/// so a phone keyboard never has to fight for space, and the brand sits at the
-/// top as a wordmark rather than a stock icon.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -35,8 +31,6 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void initState() {
     super.initState();
-    // If the stored session could not be validated because the backend was
-    // unreachable, say so instead of leaving a silent login form.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final err = AppServices.instance.auth.startupConnectivityError;
       if (err != null) setState(() => _error = err);
@@ -73,13 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      if (mounted) {
-        setState(
-          () => _error =
-              'Could not reach the server.\n'
-              'Start the backend, then run:\nadb reverse tcp:4000 tcp:4000',
-        );
-      }
+      if (mounted) setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }

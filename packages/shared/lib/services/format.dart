@@ -1,10 +1,5 @@
 import 'package:intl/intl.dart';
 
-/// Display formatting for dates, money, phones and counts.
-///
-/// All user-visible formatting goes through here so the app reads consistently:
-/// Indian digit grouping for money, relative dates for anything recent, and a
-/// single phone format.
 class Fmt {
   Fmt._();
 
@@ -20,22 +15,17 @@ class Fmt {
     decimalDigits: 2,
   );
 
-  // ------------------------------------------------------------------ money
-
-  /// Whole rupees, e.g. "₹12,500". Use for invoices, charges, prices.
   static String money(num? amount) {
     if (amount == null) return '—';
     if (amount == amount.roundToDouble()) return _inr.format(amount);
     return _inrPaise.format(amount);
   }
 
-  /// Rupees without the symbol, for places the symbol is already in the label.
   static String amount(num? amount) {
     if (amount == null) return '—';
     return NumberFormat('#,##0', 'en_IN').format(amount.round());
   }
 
-  /// Compact money for dashboards, e.g. "₹1.2L" for one lakh twenty thousand.
   static String moneyCompact(num? amount) {
     if (amount == null) return '—';
     final v = amount.toDouble();
@@ -46,8 +36,6 @@ class Fmt {
     return '₹${v.round()}';
   }
 
-  // ------------------------------------------------------------------ dates
-
   static final _dayMonth = DateFormat('d MMM');
   static final _dayMonthYear = DateFormat('d MMM yyyy');
   static final _weekdayDayMonth = DateFormat('EEE, d MMM');
@@ -55,7 +43,6 @@ class Fmt {
   static final _time = DateFormat('h:mm a');
   static final _dayMonthTime = DateFormat('d MMM, h:mm a');
 
-  /// "12 Nov" for this year, "12 Nov 2024" otherwise.
   static String date(DateTime? value) {
     if (value == null) return '—';
     final now = DateTime.now();
@@ -63,28 +50,21 @@ class Fmt {
     return _dayMonthYear.format(value);
   }
 
-  /// Full date with year, for detail rows.
   static String dateFull(DateTime? value) =>
       value == null ? '—' : _dayMonthYear.format(value);
 
-  /// "Wed, 12 Nov" for schedules and booking slots.
   static String weekdayDate(DateTime? value) =>
       value == null ? '—' : _weekdayDayMonth.format(value);
 
-  /// "Nov 2026" for billing periods.
   static String monthYear(DateTime? value) =>
       value == null ? '—' : _monthYear.format(value);
 
-  /// "3:45 PM" for gate logs and attendance.
   static String time(DateTime? value) =>
       value == null ? '—' : _time.format(value);
 
-  /// "12 Nov, 3:45 PM" for anything that needs both.
   static String dateTime(DateTime? value) =>
       value == null ? '—' : _dayMonthTime.format(value);
 
-  /// Relative time for feeds and notifications: "just now", "12m ago",
-  /// "3h ago", "Yesterday", then a date.
   static String relative(DateTime? value) {
     if (value == null) return '—';
     final now = DateTime.now();
@@ -105,8 +85,6 @@ class Fmt {
     return date(value);
   }
 
-  /// The date portion as an ISO day string, for query params the backend
-  /// expects as YYYY-MM-DD.
   static String isoDay(DateTime? value) {
     if (value == null) return '';
     final m = value.month.toString().padLeft(2, '0');
@@ -114,10 +92,6 @@ class Fmt {
     return '${value.year}-$m-$d';
   }
 
-  // ------------------------------------------------------------------ other
-
-  /// Indian mobile format: "+91 98765 43210" for a 10-digit number, the
-  /// original string otherwise.
   static String phone(String? value) {
     if (value == null || value.trim().isEmpty) return '—';
     var digits = value.replaceAll(RegExp(r'[^0-9]'), '');
@@ -132,7 +106,6 @@ class Fmt {
     return value;
   }
 
-  /// Uppercases a plate: "mh12ab1234" -> "MH12 AB 1234".
   static String plate(String? value) {
     if (value == null || value.trim().isEmpty) return '—';
     final cleaned = value.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
@@ -142,7 +115,6 @@ class Fmt {
     return cleaned;
   }
 
-  /// File size from bytes.
   static String fileSize(int? bytes) {
     if (bytes == null || bytes <= 0) return '—';
     if (bytes < 1024) return '$bytes B';
@@ -150,11 +122,9 @@ class Fmt {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
-  /// A count with a singular/plural noun, e.g. "1 resident", "4 residents".
   static String count(int value, String noun) =>
       value == 1 ? '1 $noun' : '$value ${noun}s';
 
-  /// Short initials from a name, for avatars and placeholders.
   static String initials(String? name) {
     if (name == null || name.trim().isEmpty) return '?';
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);

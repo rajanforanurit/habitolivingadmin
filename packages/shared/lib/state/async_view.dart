@@ -1,20 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/json.dart';
-import '../services/api_client.dart';
+import '../services/errors.dart';
 
-/// The four states a screen's data can be in.
+import '../models/json.dart';
+
 enum LoadState { idle, loading, loaded, error }
 
-/// A generic async data holder for a screen or a list.
-///
-/// Every screen in the app shows one of four things: a skeleton while loading,
-/// content when loaded, an empty state when there is nothing, and an error with
-/// a retry when the call failed. [AsyncView] centralises that so no screen
-/// reimplements it.
-///
-/// Subclass it for a specific screen (`class NoticesView extends AsyncView<List<Notice>>`)
-/// or use it directly with [load].
 class AsyncView<T> extends ChangeNotifier {
   AsyncView();
 
@@ -23,7 +14,6 @@ class AsyncView<T> extends ChangeNotifier {
   String? _error;
   Future<T> Function()? _task;
 
-  /// Called to fetch the data. Set by [load] and re-invoked on [refresh].
   set task(Future<T> Function() value) => _task = value;
 
   T get data => _data;
@@ -34,8 +24,6 @@ class AsyncView<T> extends ChangeNotifier {
   bool get hasError => _state == LoadState.error;
   bool get isEmpty => _state == LoadState.loaded && _isEmpty(_data);
 
-  /// Runs [task] and updates the state. Errors from the API are unwrapped into
-  /// their user-facing message.
   Future<void> load([Future<T> Function()? task]) async {
     final t = task ?? _task;
     if (t == null) return;
@@ -54,11 +42,8 @@ class AsyncView<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Re-runs the last task. Used by pull-to-refresh and retry buttons.
   Future<void> refresh() => load();
 
-  /// Updates the data in place after a mutation (create, update, delete)
-  /// without re-fetching.
   void update(T value) {
     _data = value;
     if (_state == LoadState.error) {
@@ -68,8 +53,6 @@ class AsyncView<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sets a local error without changing the loaded data, for a failed action
-  /// on a screen that still has content.
   void setError(String message) {
     _error = message;
     _state = LoadState.error;
@@ -83,17 +66,7 @@ class AsyncView<T> extends ChangeNotifier {
     notifyListeners();
   }
 
-  static String _message(Object error) {
-    if (error is ApiException) return error.message;
-    final text = error.toString();
-    if (text.contains('SocketException') ||
-        text.contains('ClientException') ||
-        text.contains('TimeoutException')) {
-      return 'Cannot reach the server. Check that the backend is running and '
-          'that the port is forwarded (adb reverse tcp:4000 tcp:4000).';
-    }
-    return text.replaceFirst(RegExp(r'^[A-Za-z]+Exception:\s*'), '');
-  }
+  static String _message(Object error) => friendlyError(error);
 
   static bool _isEmpty(dynamic data) {
     if (data == null) return true;
@@ -104,10 +77,6 @@ class AsyncView<T> extends ChangeNotifier {
   }
 }
 
-/// A paged list view with load-more.
-///
-/// Wraps [AsyncView] for the common case of a paginated backend list: first page
-/// on load, next page on demand, and a guard against double-fetching.
 class PagedView<T> extends AsyncView<PageResult<T>> {
   PagedView({this.pageSize = 20});
 
@@ -115,7 +84,6 @@ class PagedView<T> extends AsyncView<PageResult<T>> {
   bool _loadingMore = false;
   bool get isLoadingMore => _loadingMore;
 
-  /// Loads the first page, replacing what is there.
   Future<void> loadFirst(
     Future<PageResult<T>> Function(int page, int limit) fetch,
   ) {
@@ -123,7 +91,6 @@ class PagedView<T> extends AsyncView<PageResult<T>> {
     return load();
   }
 
-  /// Appends the next page. Returns false when there is nothing more.
   Future<bool> loadMore(
     Future<PageResult<T>> Function(int page, int limit) fetch,
   ) async {

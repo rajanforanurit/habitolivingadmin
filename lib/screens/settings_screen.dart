@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/services/preferences.dart';
@@ -14,14 +14,6 @@ import 'profile_edit_screen.dart';
 import 'notification_preferences_screen.dart';
 import '../app.dart';
 
-/// Settings: account, appearance, push, and the sign-out.
-///
-/// Everything the user can change about themselves lives here. There is no
-/// separate "profile edit" screen — the profile is the account section, so there
-/// is one place to look.
-///
-/// Sign-out is at the bottom and behind a confirmation: it is destructive but
-/// not irreversible, so a single confirm is enough.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -36,14 +28,10 @@ class SettingsScreen extends StatelessWidget {
       body: AnimatedBuilder(
         animation: Listenable.merge([prefs, PushService.instance]),
         builder: (context, _) => SingleChildScrollView(
-          // AppScaffold's composed-body path already applies the screen gutter
-          // horizontally, so no extra padding here — that double-padded rows
-          // to 36px per side and pushed text off the visible area.
           padding: EdgeInsets.only(bottom: Tokens.space6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // ------------------------------------------------------ account
               SectionLabel('Account'),
               SizedBox(height: Tokens.space2),
               Panel(
@@ -310,8 +298,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  /// Theme picker: three explicit choices rather than a cycle, so "which mode
-  /// am I in?" is answerable at a glance and "System" is reachable in one tap.
   Future<void> _pickTheme(BuildContext context, Preferences prefs) async {
     final picked = await showModalBottomSheet<ThemeMode>(
       context: context,

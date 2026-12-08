@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/ops.dart';
@@ -19,11 +19,6 @@ Tone alarmTone(String raw) => switch (raw) {
   _ => Tone.neutral,
 };
 
-/// Emergency incident management for the society admin.
-///
-/// Active alarms first, with who raised it, which flat, how to reach them and
-/// what the guards have done so far. Acknowledge, resolve or mark a false
-/// alarm; every action is attributed in the backend and shown to the others.
 class EmergencyAlarmsScreen extends StatefulWidget {
   const EmergencyAlarmsScreen({super.key});
 
@@ -41,7 +36,11 @@ class _EmergencyAlarmsScreenState extends State<EmergencyAlarmsScreen> {
       subtitle: 'Alarms raised in your society',
       fillBody: true,
       header: FilterChips(
-        options: const [('active', 'Active'), ('history', 'History'), ('messages', 'Messages')],
+        options: const [
+          ('active', 'Active'),
+          ('history', 'History'),
+          ('messages', 'Messages'),
+        ],
         value: _view,
         onChanged: (v) => setState(() => _view = v),
       ),
@@ -54,22 +53,33 @@ class _EmergencyAlarmsScreenState extends State<EmergencyAlarmsScreen> {
   }
 
   Widget _alarms(String mode) {
-    // The backend filters by one status at a time, so each tab asks for its
-    // statuses and merges them, newest first. 50 per status is far more than a
-    // society raises in practice; older history stays in the audit trail.
-    final statuses = mode == 'active' ? const ['ACTIVE', 'ACKNOWLEDGED'] : const ['RESOLVED', 'FALSE_ALARM'];
+    final statuses = mode == 'active'
+        ? const ['ACTIVE', 'ACKNOWLEDGED']
+        : const ['RESOLVED', 'FALSE_ALARM'];
     return FutureBody<List<EmergencyAlarm>>(
       key: ValueKey('alarms-$mode'),
-      refreshOn: const [Events.emergencyAlert, Events.emergencyUpdated, 'emergency:panic'],
+      refreshOn: const [
+        Events.emergencyAlert,
+        Events.emergencyUpdated,
+        'emergency:panic',
+      ],
       emptyIcon: Icons2.emergency,
       emptyTitle: mode == 'active' ? 'No active emergencies' : 'No past alarms',
-      emptyMessage: mode == 'active' ? 'New alarms appear here instantly.' : 'Resolved alarms and false alarms are kept here.',
+      emptyMessage: mode == 'active'
+          ? 'New alarms appear here instantly.'
+          : 'Resolved alarms and false alarms are kept here.',
       load: () async {
         final pages = await Future.wait(
-          statuses.map((st) => AppServices.instance.ops.alarms(limit: 50, status: st)),
+          statuses.map(
+            (st) => AppServices.instance.ops.alarms(limit: 50, status: st),
+          ),
         );
         final merged = [for (final p in pages) ...p.items];
-        merged.sort((x, y) => (y.createdAt ?? DateTime(0)).compareTo(x.createdAt ?? DateTime(0)));
+        merged.sort(
+          (x, y) => (y.createdAt ?? DateTime(0)).compareTo(
+            x.createdAt ?? DateTime(0),
+          ),
+        );
         return merged;
       },
       builder: (context, alarms, reload) => ListView.separated(
@@ -77,7 +87,8 @@ class _EmergencyAlarmsScreenState extends State<EmergencyAlarmsScreen> {
         padding: const EdgeInsets.only(bottom: Tokens.space8),
         itemCount: alarms.length,
         separatorBuilder: (_, _) => const SizedBox(height: Tokens.space3),
-        itemBuilder: (context, i) => _AlarmCard(alarm: alarms[i], onChanged: reload),
+        itemBuilder: (context, i) =>
+            _AlarmCard(alarm: alarms[i], onChanged: reload),
       ),
     );
   }
@@ -88,7 +99,8 @@ class _EmergencyAlarmsScreenState extends State<EmergencyAlarmsScreen> {
       refreshOn: const [Events.notification],
       emptyIcon: Icons2.chat,
       emptyTitle: 'No messages',
-      emptyMessage: 'Emergency messages residents send to the admins and guards appear here.',
+      emptyMessage:
+          'Emergency messages residents send to the admins and guards appear here.',
       fetch: (page) => AppServices.instance.ops.staffMessages(page: page),
       itemBuilder: (context, m, _) => Panel(
         child: Column(
@@ -99,18 +111,41 @@ class _EmergencyAlarmsScreenState extends State<EmergencyAlarmsScreen> {
                 Expanded(
                   child: Text(
                     m.subject ?? 'Message',
-                    style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w600, color: Tokens.ink),
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontWeight: FontWeight.w600,
+                      color: Tokens.ink,
+                    ),
                   ),
                 ),
-                StatusBadge(label: m.audience == 'GUARDS' ? 'To guards' : 'To admins', tone: Tone.info),
+                StatusBadge(
+                  label: m.audience == 'GUARDS' ? 'To guards' : 'To admins',
+                  tone: Tone.info,
+                ),
               ],
             ),
             const SizedBox(height: 2),
-            Text(m.message, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.ink, height: 1.4)),
+            Text(
+              m.message,
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeSm,
+                color: Tokens.ink,
+                height: 1.4,
+              ),
+            ),
             const SizedBox(height: Tokens.space2),
             Text(
-              [if (m.fromName != null) m.fromName!, if (m.flatLabel != null) 'Flat ${m.flatLabel}', Fmt.dateTime(m.createdAt)].join(' · '),
-              style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeXs, color: Tokens.inkFaint),
+              [
+                if (m.fromName != null) m.fromName!,
+                if (m.flatLabel != null) 'Flat ${m.flatLabel}',
+                Fmt.dateTime(m.createdAt),
+              ].join(' · '),
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeXs,
+                color: Tokens.inkFaint,
+              ),
             ),
           ],
         ),
@@ -131,12 +166,18 @@ class _AlarmCard extends StatefulWidget {
 class _AlarmCardState extends State<_AlarmCard> {
   bool _busy = false;
 
-  Future<void> _update(String status, String done, {bool askNote = false}) async {
+  Future<void> _update(
+    String status,
+    String done, {
+    bool askNote = false,
+  }) async {
     String? note;
     if (askNote) {
       note = await promptText(
         context,
-        title: status == 'FALSE_ALARM' ? 'Mark as false alarm' : 'Resolve emergency',
+        title: status == 'FALSE_ALARM'
+            ? 'Mark as false alarm'
+            : 'Resolve emergency',
         hint: 'Note (optional)',
         confirmLabel: 'Confirm',
       );
@@ -144,7 +185,11 @@ class _AlarmCardState extends State<_AlarmCard> {
     }
     setState(() => _busy = true);
     try {
-      await AppServices.instance.ops.updateAlarm(widget.alarm.id, status: status, note: note);
+      await AppServices.instance.ops.updateAlarm(
+        widget.alarm.id,
+        status: status,
+        note: note,
+      );
       if (!mounted) return;
       showMessage(context, done);
       widget.onChanged();
@@ -165,35 +210,69 @@ class _AlarmCardState extends State<_AlarmCard> {
         children: [
           Row(
             children: [
-              AppIcon(Icons2.panic, size: IconSize.header, color: a.isActive ? Tokens.danger : Tokens.inkMuted),
+              AppIcon(
+                Icons2.panic,
+                size: IconSize.header,
+                color: a.isActive ? Tokens.danger : Tokens.inkMuted,
+              ),
               const SizedBox(width: Tokens.space3),
               Expanded(
                 child: Text(
                   '${a.typeLabel}${a.flatLabel == null ? '' : ' · Flat ${a.flatLabel}'}',
-                  style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeMd, fontWeight: FontWeight.w600, color: Tokens.ink),
+                  style: TextStyle(
+                    fontFamily: Tokens.fontFamily,
+                    fontSize: Tokens.typeMd,
+                    fontWeight: FontWeight.w600,
+                    color: Tokens.ink,
+                  ),
                 ),
               ),
-              StatusBadge(label: a.statusLabel, tone: alarmTone(a.rawStatus), dot: a.isActive),
+              StatusBadge(
+                label: a.statusLabel,
+                tone: alarmTone(a.rawStatus),
+                dot: a.isActive,
+              ),
             ],
           ),
           if ((a.message ?? '').isNotEmpty) ...[
             const SizedBox(height: Tokens.space3),
-            Text(a.message!, style: TextStyle(fontFamily: Tokens.fontFamily, color: Tokens.ink, height: 1.4)),
+            Text(
+              a.message!,
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                color: Tokens.ink,
+                height: 1.4,
+              ),
+            ),
           ],
           const SizedBox(height: Tokens.space3),
           DetailRow(label: 'Raised by', value: a.raisedByName ?? 'Unknown'),
-          if (a.raisedByMobile != null) DetailRow(label: 'Contact', value: Fmt.phone(a.raisedByMobile), icon: Icons2.phone),
-          if ((a.location ?? '').isNotEmpty) DetailRow(label: 'Location', value: a.location!),
-          DetailRow(label: 'Time', value: '${Fmt.dateTime(a.createdAt)} (${Fmt.relative(a.createdAt)})'),
+          if (a.raisedByMobile != null)
+            DetailRow(
+              label: 'Contact',
+              value: Fmt.phone(a.raisedByMobile),
+              icon: Icons2.phone,
+            ),
+          if ((a.location ?? '').isNotEmpty)
+            DetailRow(label: 'Location', value: a.location!),
+          DetailRow(
+            label: 'Time',
+            value:
+                '${Fmt.dateTime(a.createdAt)} (${Fmt.relative(a.createdAt)})',
+          ),
           if (a.acknowledgedAt != null)
             DetailRow(
               label: 'Acknowledged',
-              value: '${a.acknowledgedByName ?? 'Staff'}${a.acknowledgedByRole == null ? '' : ' (${a.acknowledgedByRole!.toLowerCase()})'} · ${Fmt.time(a.acknowledgedAt)}',
+              value:
+                  '${a.acknowledgedByName ?? 'Staff'}${a.acknowledgedByRole == null ? '' : ' (${a.acknowledgedByRole!.toLowerCase()})'} · ${Fmt.time(a.acknowledgedAt)}',
             ),
           if (a.resolvedAt != null)
             DetailRow(
-              label: a.rawStatus == 'FALSE_ALARM' ? 'Closed as false alarm' : 'Resolved',
-              value: '${a.resolvedByName ?? 'Staff'}${a.resolvedByRole == null ? '' : ' (${a.resolvedByRole!.toLowerCase()})'} · ${Fmt.time(a.resolvedAt)}',
+              label: a.rawStatus == 'FALSE_ALARM'
+                  ? 'Closed as false alarm'
+                  : 'Resolved',
+              value:
+                  '${a.resolvedByName ?? 'Staff'}${a.resolvedByRole == null ? '' : ' (${a.resolvedByRole!.toLowerCase()})'} · ${Fmt.time(a.resolvedAt)}',
             ),
           if (a.isOpen) ...[
             const SizedBox(height: Tokens.space3),
@@ -203,19 +282,42 @@ class _AlarmCardState extends State<_AlarmCard> {
               children: [
                 if (a.isActive)
                   FilledButton.icon(
-                    onPressed: _busy ? null : () => _update('ACKNOWLEDGED', 'Acknowledged. Residents and guards can see you are on it.'),
-                    style: FilledButton.styleFrom(backgroundColor: Tokens.accent, foregroundColor: Tokens.accentOn),
+                    onPressed: _busy
+                        ? null
+                        : () => _update(
+                            'ACKNOWLEDGED',
+                            'Acknowledged. Residents and guards can see you are on it.',
+                          ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Tokens.accent,
+                      foregroundColor: Tokens.accentOn,
+                    ),
                     icon: const AppIcon(Icons2.success, size: IconSize.inline),
                     label: const Text('Acknowledge'),
                   ),
                 FilledButton.icon(
-                  onPressed: _busy ? null : () => _update('RESOLVED', 'Marked resolved.', askNote: true),
-                  style: FilledButton.styleFrom(backgroundColor: Tokens.positive, foregroundColor: Colors.white),
+                  onPressed: _busy
+                      ? null
+                      : () => _update(
+                          'RESOLVED',
+                          'Marked resolved.',
+                          askNote: true,
+                        ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Tokens.positive,
+                    foregroundColor: Colors.white,
+                  ),
                   icon: const AppIcon(Icons2.success, size: IconSize.inline),
                   label: const Text('Resolve'),
                 ),
                 OutlinedButton(
-                  onPressed: _busy ? null : () => _update('FALSE_ALARM', 'Marked as a false alarm.', askNote: true),
+                  onPressed: _busy
+                      ? null
+                      : () => _update(
+                          'FALSE_ALARM',
+                          'Marked as a false alarm.',
+                          askNote: true,
+                        ),
                   child: const Text('False alarm'),
                 ),
               ],

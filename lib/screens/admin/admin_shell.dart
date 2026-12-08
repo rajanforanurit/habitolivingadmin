@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
@@ -11,6 +11,7 @@ import '../../services/notification_router.dart';
 import '../calls/call_contacts_screen.dart';
 import '../widgets/tab_host.dart';
 import 'admin_settings_tab.dart';
+import 'admin_tab_bus.dart';
 import 'approvals_tab.dart';
 import 'complaints_tab.dart';
 import 'community_moderation_screen.dart';
@@ -23,12 +24,6 @@ import 'notices_screen.dart';
 import 'overview_tab.dart';
 import 'residents_tab.dart';
 
-/// Admin shell.
-///
-/// Five tabs: what needs me now, the paperwork, settings, people, then the
-/// reports. Settings holds everything that is not an everyday job — gates,
-/// guards, staff, amenities, marketplace, documents, account — because there
-/// are too many to keep on the nav bar and the nav bar must stay small.
 class AdminShell extends StatefulWidget {
   const AdminShell({super.key, this.initialTab = 0});
 
@@ -48,14 +43,17 @@ class _AdminShellState extends State<AdminShell> with TabHost<AdminShell> {
   @override
   void initState() {
     super.initState();
+    if (_index >= 0 && _index < _visited.length) _visited[_index] = true;
+    adminActiveTab.value = _index;
     listenForTabRequests();
-    _cancelAlerts = AppServices.instance.socket.on(Events.emergencyAlert, _onEmergency);
+    _cancelAlerts = AppServices.instance.socket.on(
+      Events.emergencyAlert,
+      _onEmergency,
+    );
     _routes = NotificationRouter.register(
       {
         'gate': (_) => const GateScreen(),
         'notices': (_) => const NoticesScreen(),
-        // An admin's emergency tap opens the alarm centre, not the resident
-        // panic screen the shared fallback would show.
         'emergency': (_) => const EmergencyAlarmsScreen(),
         'alarm': (_) => const EmergencyAlarmsScreen(),
         'panic': (_) => const EmergencyAlarmsScreen(),
@@ -90,13 +88,11 @@ class _AdminShellState extends State<AdminShell> with TabHost<AdminShell> {
     super.dispose();
   }
 
-  /// A live emergency alarm from this society. Interrupts whatever the admin
-  /// is doing: who raised it, where, and one tap to the alarm centre.
   void _onEmergency(RealtimeEvent e) {
     if (!mounted) return;
     final d = e.data;
     final id = asStringOrNull(d['id'] ?? d['alertId']);
-    if (id != null && !_shownAlerts.add(id)) return; // already shown (duplicate event)
+    if (id != null && !_shownAlerts.add(id)) return;
     HapticFeedback.heavyImpact();
     final who = asString(d['raisedByName'], fallback: 'A resident');
     final flat = asStringOrNull(d['flatLabel'] ?? d['flat']);
@@ -110,7 +106,11 @@ class _AdminShellState extends State<AdminShell> with TabHost<AdminShell> {
         icon: Icon(Icons.warning_amber_rounded, color: Tokens.danger, size: 40),
         title: Text(
           'Emergency alarm',
-          style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w700, color: Tokens.danger),
+          style: TextStyle(
+            fontFamily: Tokens.fontFamily,
+            fontWeight: FontWeight.w700,
+            color: Tokens.danger,
+          ),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -118,22 +118,50 @@ class _AdminShellState extends State<AdminShell> with TabHost<AdminShell> {
           children: [
             Text(
               flat == null ? who : '$who · Flat $flat',
-              style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeMd, fontWeight: FontWeight.w600, color: Tokens.ink),
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeMd,
+                fontWeight: FontWeight.w600,
+                color: Tokens.ink,
+              ),
             ),
-            if (location != null) Text(location, style: TextStyle(fontFamily: Tokens.fontFamily, color: Tokens.inkMuted)),
+            if (location != null)
+              Text(
+                location,
+                style: TextStyle(
+                  fontFamily: Tokens.fontFamily,
+                  color: Tokens.inkMuted,
+                ),
+              ),
             if (message != null && message.isNotEmpty) ...[
               const SizedBox(height: Tokens.space3),
-              Text(message, style: TextStyle(fontFamily: Tokens.fontFamily, color: Tokens.ink)),
+              Text(
+                message,
+                style: TextStyle(
+                  fontFamily: Tokens.fontFamily,
+                  color: Tokens.ink,
+                ),
+              ),
             ],
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Dismiss')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Dismiss'),
+          ),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Tokens.danger, foregroundColor: Colors.white),
+            style: FilledButton.styleFrom(
+              backgroundColor: Tokens.danger,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () {
               Navigator.of(ctx).pop();
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const EmergencyAlarmsScreen()));
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const EmergencyAlarmsScreen(),
+                ),
+              );
             },
             child: const Text('Open'),
           ),
@@ -154,6 +182,7 @@ class _AdminShellState extends State<AdminShell> with TabHost<AdminShell> {
       _index = index;
       if (index >= 0 && index < _visited.length) _visited[index] = true;
     });
+    adminActiveTab.value = index;
   }
 
   static const _pages = <Widget>[

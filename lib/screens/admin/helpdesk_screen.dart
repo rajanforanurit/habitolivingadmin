@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/ops.dart';
@@ -12,9 +12,6 @@ import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/future_body.dart';
 import '../widgets/validators.dart';
 
-/// Service providers residents can call: plumbers, electricians, mechanics,
-/// doctors. They are outsiders with no login; residents see name, category and
-/// number in their app and call directly.
 class HelpdeskScreen extends StatefulWidget {
   const HelpdeskScreen({super.key});
 
@@ -25,7 +22,8 @@ class HelpdeskScreen extends StatefulWidget {
 class _HelpdeskScreenState extends State<HelpdeskScreen> {
   String _category = '';
   int _revision = 0;
-  late Future<List<CategoryCount>> _categories = AppServices.instance.ops.helpdeskCategories();
+  late Future<List<CategoryCount>> _categories = AppServices.instance.ops
+      .helpdeskCategories();
 
   void _refresh() => setState(() {
     _revision++;
@@ -40,7 +38,12 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
       builder: (_) => _HelpdeskForm(contact: contact),
     );
     if (saved == true && mounted) {
-      showMessage(context, contact == null ? 'Contact added. Residents can see it now.' : 'Contact updated.');
+      showMessage(
+        context,
+        contact == null
+            ? 'Contact added. Residents can see it now.'
+            : 'Contact updated.',
+      );
       _refresh();
     }
   }
@@ -64,7 +67,10 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
           final cats = snap.data ?? const <CategoryCount>[];
           if (cats.isEmpty) return const SizedBox.shrink();
           return FilterChips(
-            options: [('', 'All'), for (final c in cats) (c.category, '${c.label} (${c.count})')],
+            options: [
+              ('', 'All'),
+              for (final c in cats) (c.category, '${c.label} (${c.count})'),
+            ],
             value: _category,
             onChanged: (v) => setState(() {
               _category = v;
@@ -78,9 +84,13 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
         refreshOn: const ['helpdesk:changed'],
         emptyIcon: Icons2.directory,
         emptyTitle: 'No contacts yet',
-        emptyMessage: 'Add the plumbers, mechanics and doctors your residents rely on. They see them in the resident app and can call with one tap.',
+        emptyMessage:
+            'Add the plumbers, mechanics and doctors your residents rely on. They see them in the resident app and can call with one tap.',
         padding: const EdgeInsets.only(bottom: 96),
-        fetch: (page) => AppServices.instance.ops.helpdesk(page: page, category: _category.isEmpty ? null : _category),
+        fetch: (page) => AppServices.instance.ops.helpdesk(
+          page: page,
+          category: _category.isEmpty ? null : _category,
+        ),
         itemBuilder: (context, c, reload) => Panel(
           onTap: () => _edit(c),
           child: Row(
@@ -91,18 +101,38 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(c.name, style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w600, color: Tokens.ink)),
                     Text(
-                      [c.categoryLabel, Fmt.phone(c.mobile), if (c.availability != null) c.availability!].join(' · '),
-                      style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted),
+                      c.name,
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        color: Tokens.ink,
+                      ),
+                    ),
+                    Text(
+                      [
+                        c.categoryLabel,
+                        Fmt.phone(c.mobile),
+                        if (c.availability != null) c.availability!,
+                      ].join(' · '),
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        fontSize: Tokens.typeSm,
+                        color: Tokens.inkMuted,
+                      ),
                     ),
                   ],
                 ),
               ),
-              if (!c.isVisible) const StatusBadge(label: 'Hidden', tone: Tone.neutral),
+              if (!c.isVisible)
+                const StatusBadge(label: 'Hidden', tone: Tone.neutral),
               IconButton(
                 tooltip: 'Remove',
-                icon: AppIcon(Icons2.delete, size: IconSize.row, color: Tokens.inkFaint),
+                icon: AppIcon(
+                  Icons2.delete,
+                  size: IconSize.row,
+                  color: Tokens.inkFaint,
+                ),
                 onPressed: () async {
                   final ok = await confirmDialog(
                     context,
@@ -113,10 +143,12 @@ class _HelpdeskScreenState extends State<HelpdeskScreen> {
                   if (!ok || !context.mounted) return;
                   try {
                     await AppServices.instance.ops.deleteHelpdesk(c.id);
-                    if (context.mounted) showMessage(context, 'Contact removed.');
+                    if (context.mounted)
+                      showMessage(context, 'Contact removed.');
                     _refresh();
                   } catch (e) {
-                    if (context.mounted) showMessage(context, friendlyError(e), error: true);
+                    if (context.mounted)
+                      showMessage(context, friendlyError(e), error: true);
                   }
                 },
               ),
@@ -138,17 +170,38 @@ class _HelpdeskForm extends StatefulWidget {
 
 class _HelpdeskFormState extends State<_HelpdeskForm> {
   static const _standard = <String>[
-    'PLUMBER', 'ELECTRICIAN', 'MECHANIC', 'DOCTOR', 'CARPENTER', 'PAINTER',
-    'PEST_CONTROL', 'APPLIANCE_REPAIR', 'CLEANING', 'GAS_AGENCY', 'WATER_SUPPLIER', 'TAXI', 'OTHER',
+    'PLUMBER',
+    'ELECTRICIAN',
+    'MECHANIC',
+    'DOCTOR',
+    'CARPENTER',
+    'PAINTER',
+    'PEST_CONTROL',
+    'APPLIANCE_REPAIR',
+    'CLEANING',
+    'GAS_AGENCY',
+    'WATER_SUPPLIER',
+    'TAXI',
+    'OTHER',
   ];
 
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.contact?.name ?? '');
-  late final _mobile = TextEditingController(text: widget.contact?.mobile ?? '');
-  late final _alt = TextEditingController(text: widget.contact?.alternateMobile ?? '');
-  late final _designation = TextEditingController(text: widget.contact?.designation ?? '');
-  late final _availability = TextEditingController(text: widget.contact?.availability ?? '');
-  late final _description = TextEditingController(text: widget.contact?.description ?? '');
+  late final _mobile = TextEditingController(
+    text: widget.contact?.mobile ?? '',
+  );
+  late final _alt = TextEditingController(
+    text: widget.contact?.alternateMobile ?? '',
+  );
+  late final _designation = TextEditingController(
+    text: widget.contact?.designation ?? '',
+  );
+  late final _availability = TextEditingController(
+    text: widget.contact?.availability ?? '',
+  );
+  late final _description = TextEditingController(
+    text: widget.contact?.description ?? '',
+  );
   late final _custom = TextEditingController();
   late String _category = widget.contact?.category ?? 'PLUMBER';
   late bool _visible = widget.contact?.isVisible ?? true;
@@ -165,12 +218,22 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
     }
   }
 
-  static String humanizeKey(String v) =>
-      v.split('_').map((w) => w.isEmpty ? w : '${w[0]}${w.substring(1).toLowerCase()}').join(' ');
+  static String humanizeKey(String v) => v
+      .split('_')
+      .map((w) => w.isEmpty ? w : '${w[0]}${w.substring(1).toLowerCase()}')
+      .join(' ');
 
   @override
   void dispose() {
-    for (final c in [_name, _mobile, _alt, _designation, _availability, _description, _custom]) {
+    for (final c in [
+      _name,
+      _mobile,
+      _alt,
+      _designation,
+      _availability,
+      _description,
+      _custom,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -187,16 +250,26 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
     try {
       if (widget.contact == null) {
         await ops.createHelpdesk(
-          name: _name.text, mobile: _mobile.text, category: category,
-          alternateMobile: _alt.text, designation: _designation.text,
-          description: _description.text, availability: _availability.text, isVisible: _visible,
+          name: _name.text,
+          mobile: _mobile.text,
+          category: category,
+          alternateMobile: _alt.text,
+          designation: _designation.text,
+          description: _description.text,
+          availability: _availability.text,
+          isVisible: _visible,
         );
       } else {
         await ops.updateHelpdesk(
           widget.contact!.id,
-          name: _name.text, mobile: _mobile.text, category: category,
-          alternateMobile: _alt.text, designation: _designation.text,
-          description: _description.text, availability: _availability.text, isVisible: _visible,
+          name: _name.text,
+          mobile: _mobile.text,
+          category: category,
+          alternateMobile: _alt.text,
+          designation: _designation.text,
+          description: _description.text,
+          availability: _availability.text,
+          isVisible: _visible,
         );
       }
       if (mounted) Navigator.of(context).pop(true);
@@ -214,7 +287,12 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
   Widget build(BuildContext context) {
     final inset = MediaQuery.of(context).viewInsets.bottom;
     return Padding(
-      padding: EdgeInsets.fromLTRB(Tokens.space5, Tokens.space5, Tokens.space5, Tokens.space5 + inset),
+      padding: EdgeInsets.fromLTRB(
+        Tokens.space5,
+        Tokens.space5,
+        Tokens.space5,
+        Tokens.space5 + inset,
+      ),
       child: SingleChildScrollView(
         child: Form(
           key: _form,
@@ -223,20 +301,41 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                widget.contact == null ? 'Add helpdesk contact' : 'Edit contact',
-                style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeMd, fontWeight: FontWeight.w600, color: Tokens.ink),
+                widget.contact == null
+                    ? 'Add helpdesk contact'
+                    : 'Edit contact',
+                style: TextStyle(
+                  fontFamily: Tokens.fontFamily,
+                  fontSize: Tokens.typeMd,
+                  fontWeight: FontWeight.w600,
+                  color: Tokens.ink,
+                ),
               ),
               const SizedBox(height: Tokens.space4),
-              TextFormField(controller: _name, validator: Validators.required, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Name')),
+              TextFormField(
+                controller: _name,
+                validator: Validators.required,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Name'),
+              ),
               const SizedBox(height: Tokens.space3),
-              TextFormField(controller: _mobile, validator: Validators.mobile, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number')),
+              TextFormField(
+                controller: _mobile,
+                validator: Validators.mobile,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Phone number'),
+              ),
               const SizedBox(height: Tokens.space3),
               DropdownButtonFormField<String>(
                 initialValue: _useCustom ? '__custom' : _category,
                 decoration: const InputDecoration(labelText: 'Category'),
                 items: [
-                  for (final c in _standard) DropdownMenuItem(value: c, child: Text(humanizeKey(c))),
-                  const DropdownMenuItem(value: '__custom', child: Text('Other category…')),
+                  for (final c in _standard)
+                    DropdownMenuItem(value: c, child: Text(humanizeKey(c))),
+                  const DropdownMenuItem(
+                    value: '__custom',
+                    child: Text('Other category…'),
+                  ),
                 ],
                 onChanged: (v) => setState(() {
                   if (v == '__custom') {
@@ -249,37 +348,94 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
               ),
               if (_useCustom) ...[
                 const SizedBox(height: Tokens.space3),
-                TextFormField(controller: _custom, validator: Validators.required, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Category name', hintText: 'Swimming coach')),
+                TextFormField(
+                  controller: _custom,
+                  validator: Validators.required,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Category name',
+                    hintText: 'Swimming coach',
+                  ),
+                ),
               ],
               const SizedBox(height: Tokens.space3),
-              TextFormField(controller: _availability, decoration: const InputDecoration(labelText: 'Availability (optional)', hintText: 'Mon–Sat, 9am–7pm')),
+              TextFormField(
+                controller: _availability,
+                decoration: const InputDecoration(
+                  labelText: 'Availability (optional)',
+                  hintText: 'Mon–Sat, 9am–7pm',
+                ),
+              ),
               const SizedBox(height: Tokens.space3),
-              TextFormField(controller: _designation, decoration: const InputDecoration(labelText: 'Designation (optional)')),
+              TextFormField(
+                controller: _designation,
+                decoration: const InputDecoration(
+                  labelText: 'Designation (optional)',
+                ),
+              ),
               const SizedBox(height: Tokens.space3),
               TextFormField(
                 controller: _alt,
                 keyboardType: TextInputType.phone,
-                validator: (v) => (v ?? '').trim().isEmpty ? null : Validators.mobile(v),
-                decoration: const InputDecoration(labelText: 'Alternate phone (optional)'),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? null : Validators.mobile(v),
+                decoration: const InputDecoration(
+                  labelText: 'Alternate phone (optional)',
+                ),
               ),
               const SizedBox(height: Tokens.space3),
-              TextFormField(controller: _description, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes (optional)', alignLabelWithHint: true)),
+              TextFormField(
+                controller: _description,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Notes (optional)',
+                  alignLabelWithHint: true,
+                ),
+              ),
               const SizedBox(height: Tokens.space3),
               Row(
                 children: [
-                  Expanded(child: Text('Visible to residents', style: TextStyle(fontFamily: Tokens.fontFamily, color: Tokens.ink))),
-                  AppSwitch(value: _visible, onChanged: (v) => setState(() => _visible = v)),
+                  Expanded(
+                    child: Text(
+                      'Visible to residents',
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        color: Tokens.ink,
+                      ),
+                    ),
+                  ),
+                  AppSwitch(
+                    value: _visible,
+                    onChanged: (v) => setState(() => _visible = v),
+                  ),
                 ],
               ),
               if (_error != null) ...[
                 const SizedBox(height: Tokens.space3),
-                Text(_error!, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.danger)),
+                Text(
+                  _error!,
+                  style: TextStyle(
+                    fontFamily: Tokens.fontFamily,
+                    fontSize: Tokens.typeSm,
+                    color: Tokens.danger,
+                  ),
+                ),
               ],
               const SizedBox(height: Tokens.space5),
               FilledButton(
                 onPressed: _busy ? null : _save,
-                style: FilledButton.styleFrom(backgroundColor: Tokens.accent, foregroundColor: Tokens.accentOn, minimumSize: const Size.fromHeight(48)),
-                child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Save'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Tokens.accent,
+                  foregroundColor: Tokens.accentOn,
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: _busy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Save'),
               ),
             ],
           ),

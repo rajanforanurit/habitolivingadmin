@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
 
@@ -12,12 +12,6 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 
-/// Generate the cycle's maintenance invoices.
-///
-/// Two choices, both required: the period (`2026-11`) and which charge to bill.
-/// Flat selection is left empty on purpose — the backend bills every occupied
-/// flat by default, and a screen that asks you to tick 400 flats is a screen
-/// nobody finishes.
 class GenerateInvoicesScreen extends StatefulWidget {
   const GenerateInvoicesScreen({super.key});
 

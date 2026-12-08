@@ -6,33 +6,20 @@ import '../../models/resident.dart';
 import '../../models/society.dart';
 import '../api_client.dart';
 
-/// Resident API client.
-///
-/// One method group per backend section. Every method maps 1:1 to a route in
-/// `backend/src/docs/routes-summary.json`, so adding a screen is a matter of
-/// calling the matching method rather than guessing a URL.
-///
-/// Paginated methods return [PageResult<T>] so callers can implement load-more
-/// without knowing about the backend's `{ data, meta }` envelope.
 class ResidentApi {
   ResidentApi(this._api);
   final ApiClient _api;
-
-  // ------------------------------------------------------ profile & membership
 
   Future<Map<String, dynamic>> profile() async {
     final data = await _api.get('/user/profile');
     return reqMap(data, field: 'profile');
   }
 
-  /// Updates the resident's own profile. `body` is passed through so the caller
-  /// decides which fields change; the backend validates.
   Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> body) async {
     final data = await _api.patch('/user/profile', body: body);
     return reqMap(data, field: 'profile');
   }
 
-  /// Replaces the whole notification-preference map.
   Future<void> saveNotificationPreferences(Map<String, bool> prefs) async {
     await _api.put('/user/notification-preferences', body: prefs);
   }
@@ -42,20 +29,11 @@ class ResidentApi {
     return asMapList(data).map(SocietyRequest.fromJson).toList(growable: false);
   }
 
-  /// Flats that belong to a society, so a resident can pick the right unit
-  /// when applying. The backend requires the flat's id (flatId), not a free-
-  /// text label, so this must come from the server.
   Future<List<Flat>> societyFlats(String societyId) async {
     final data = await _api.get('/auth/societies/$societyId/flats');
     return asMapList(data).map(Flat.fromJson).toList(growable: false);
   }
 
-  /// Ask to join a society for a flat. The backend validates the flat belongs
-  /// to that society and creates a PENDING request.
-  ///
-  /// [flatId] must be a real flat id from the server ([societyFlats]);
-  /// [residentType] is one of OWNER | TENANT | FAMILY_MEMBER |
-  /// AUTHORIZED_OCCUPANT (backend `ResidentType`).
   Future<SocietyRequest> requestMembership({
     required String societyId,
     required String flatId,
@@ -136,8 +114,6 @@ class ResidentApi {
     await _api.post('/user/move-requests/$id/withdraw');
   }
 
-  // ----------------------------------------------------------- notices
-
   Future<PageResult<Notice>> notices({
     int page = 1,
     int limit = 20,
@@ -159,8 +135,6 @@ class ResidentApi {
     return Notice.fromJson(reqMap(data, field: 'notice'));
   }
 
-  // ----------------------------------------------------------- directory
-
   Future<PageResult<DirectoryEntry>> directory({
     int page = 1,
     int limit = 20,
@@ -176,8 +150,6 @@ class ResidentApi {
     );
     return PageResult.from(data, _api.lastMeta, DirectoryEntry.fromJson);
   }
-
-  // ----------------------------------------------------------- invoices & payments
 
   Future<PageResult<Invoice>> invoices({
     int page = 1,
@@ -205,15 +177,11 @@ class ResidentApi {
     return Invoice.fromJson(reqMap(data, field: 'invoice'));
   }
 
-  /// Start a payment for an invoice. Returns the gateway payload, which the UI
-  /// hands to [verifyPayment].
   Future<PaymentStart> payInvoice(String invoiceId) async {
     final data = await _api.post('/user/invoices/$invoiceId/pay');
     return PaymentStart.fromJson(reqMap(data, field: 'payment'));
   }
 
-  /// Settle a gateway payment. In development the mock gateway returns a
-  /// `devHint` with the payment id and signature to submit here.
   Future<Map<String, dynamic>> verifyPayment(
     String paymentId, {
     String? gatewayPaymentId,
@@ -240,8 +208,6 @@ class ResidentApi {
     return PageResult.from(data, _api.lastMeta, PaymentReceipt.fromJson);
   }
 
-  /// The receipt for a payment, ready to display or share.
-  /// The receipt for an invoice's most recent settled payment.
   Future<Map<String, dynamic>> receiptById(String invoiceId) async {
     final data = await _api.get('/user/invoices/$invoiceId/receipt');
     return reqMap(data, field: 'receipt');
@@ -251,8 +217,6 @@ class ResidentApi {
     final data = await _api.get('/user/payments/$paymentId/receipt');
     return reqMap(data, field: 'receipt');
   }
-
-  // ----------------------------------------------------------- amenities
 
   Future<List<Amenity>> amenities() async {
     final data = await _api.get('/user/amenities');
@@ -294,8 +258,6 @@ class ResidentApi {
     await _api.post('/user/amenities/bookings/$bookingId/cancel');
   }
 
-  // ----------------------------------------------------------- helpdesk
-
   Future<PageResult<Complaint>> complaints({
     int page = 1,
     int limit = 20,
@@ -317,11 +279,6 @@ class ResidentApi {
     return Complaint.fromJson(reqMap(data, field: 'complaint'));
   }
 
-  /// The thread on a complaint.
-  ///
-  /// There is no `GET /complaints/:id/comments` route: comments come back
-  /// inside the complaint payload (`complaint.comments`), which is also what
-  /// the detail screen already fetches for the rest of the ticket.
   Future<List<ComplaintComment>> complaintComments(String id) async {
     final data = await _api.get('/user/complaints/$id');
     final complaint = reqMap(data, field: 'complaint');
@@ -330,7 +287,6 @@ class ResidentApi {
     ).map(ComplaintComment.fromJson).toList(growable: false);
   }
 
-  /// Raise a complaint. `fileIds` are ids returned by the files upload.
   Future<Complaint> raiseComplaint({
     required String category,
     required String subject,
@@ -352,7 +308,6 @@ class ResidentApi {
   }
 
   Future<void> commentOnComplaint(String id, String body) async {
-    // The endpoint expects `message`; sending `body` fails schema validation.
     await _api.post('/user/complaints/$id/comments', body: {'message': body});
   }
 
@@ -376,8 +331,6 @@ class ResidentApi {
       body: {if (reason != null && reason.isNotEmpty) 'reason': reason},
     );
   }
-
-  // ----------------------------------------------------------- visitors
 
   Future<PageResult<VisitorInvitation>> invitations({
     int page = 1,
@@ -432,11 +385,8 @@ class ResidentApi {
     return asMapList(data).map(Visitor.fromJson).toList(growable: false);
   }
 
-  /// Pending approvals, same endpoint as [pendingVisitors]: the gate's list is
-  /// short enough that the backend does not paginate it.
   Future<List<Visitor>> pendingVisitorApprovals() => pendingVisitors();
 
-  /// Approve or reject a visitor at the gate.
   Future<void> respondToVisitor(
     String id, {
     required bool approve,
@@ -462,7 +412,6 @@ class ResidentApi {
     return PageResult.from(data, _api.lastMeta, Delivery.fromJson);
   }
 
-  /// Approve, reject, or accept a delivery to be left at the gate.
   Future<void> respondToDelivery(String id, {required String decision}) async {
     await _api.post(
       '/user/deliveries/$id/respond',
@@ -470,7 +419,6 @@ class ResidentApi {
     );
   }
 
-  /// Standing delivery preferences: leave-at-gate and auto-approve.
   Future<void> saveDeliveryPreferences({
     bool? leaveAtGate,
     bool? autoApprove,
@@ -483,8 +431,6 @@ class ResidentApi {
       },
     );
   }
-
-  // ----------------------------------------------------------- community
 
   Future<PageResult<Post>> posts({int page = 1, int limit = 20}) async {
     final data = await _api.get(
@@ -564,8 +510,6 @@ class ResidentApi {
     );
   }
 
-  // ----------------------------------------------------------- marketplace
-
   Future<List<Map<String, dynamic>>> marketplaceCategories() async {
     return asMapList(await _api.get('/user/marketplace/categories'));
   }
@@ -635,8 +579,6 @@ class ResidentApi {
     );
   }
 
-  // ----------------------------------------------------------- property
-
   Future<PageResult<PropertyListing>> propertyListings({
     int page = 1,
     int limit = 20,
@@ -677,9 +619,6 @@ class ResidentApi {
     return PageResult.from(data, _api.lastMeta, PropertyInquiry.fromJson);
   }
 
-  /// Register interest in a listing. The owner sees it under
-  /// "inquiries received"; the resident gets an entry under
-  /// "my inquiries".
   Future<PropertyInquiry> inquireProperty(
     String listingId, {
     String? message,
@@ -757,8 +696,6 @@ class ResidentApi {
     );
   }
 
-  // ----------------------------------------------------------- documents
-
   Future<PageResult<DocumentRecord>> documents({
     int page = 1,
     int limit = 30,
@@ -770,9 +707,6 @@ class ResidentApi {
     return PageResult.from(data, _api.lastMeta, DocumentRecord.fromJson);
   }
 
-  /// Personal document upload. Body matches `personalDocBody`:
-  /// `{title, description?, category, fileId}` — category is free-form from the
-  /// backend enum, `PERSONAL` by default.
   Future<DocumentRecord> addDocument({
     required String title,
     required String category,
@@ -799,12 +733,6 @@ class ResidentApi {
     await _api.delete('/user/documents/$id');
   }
 
-  // -------------------------------------------------------- domestic help
-
-  /// Domestic helpers registered in this society (maids, cooks, drivers).
-  ///
-  /// The backend route is `/user/domestic-help` (singular, "My domestic
-  /// help") — the plural form 404s. Helpers are returned as a paginated list.
   Future<List<DomesticHelper>> domesticHelpers({
     int page = 1,
     int limit = 20,
@@ -827,7 +755,6 @@ class ResidentApi {
         .toList(growable: false);
   }
 
-  /// Service providers approved for this society (plumbers, electricians).
   Future<List<ServiceProvider>> serviceProviders({
     int page = 1,
     int limit = 20,
@@ -946,8 +873,6 @@ class ResidentApi {
     );
   }
 
-  // ----------------------------------------------------------- emergency
-
   Future<List<EmergencyContact>> emergencyContacts() async {
     final data = await _api.get('/user/emergency/contacts');
     return asMapList(
@@ -1006,8 +931,6 @@ class ResidentApi {
     return Incident.fromJson(reqMap(data, field: 'incident'));
   }
 
-  /// Trigger a panic alert. Guards and admins are alerted immediately over
-  /// Socket.IO, so this is the highest-priority action in the app.
   Future<Map<String, dynamic>> raisePanic({
     String? location,
     String? message,
@@ -1022,11 +945,6 @@ class ResidentApi {
     return reqMap(data, field: 'alert');
   }
 
-  /// Raise a society-wide alarm. The backend must fan this out to every
-  /// resident of the caller's society (and guards/admins) and tag the event
-  /// `scope: 'SOCIETY'`. This is deliberately a separate endpoint from
-  /// [raisePanic] so a backend that has not shipped it fails loudly (404)
-  /// instead of quietly alerting only security.
   Future<Map<String, dynamic>> raiseSocietyAlarm({
     String? flatLabel,
     String? message,
@@ -1041,10 +959,6 @@ class ResidentApi {
     return asMapOrNull(data) ?? const {};
   }
 
-  /// Send a message to the society's security guards or admins.
-  ///
-  /// [audience] is `GUARDS` or `ADMIN`. Contract expected from the backend:
-  /// `POST /user/emergency/staff-messages { audience, message, subject? }`.
   Future<void> sendStaffMessage({
     required String audience,
     required String message,
@@ -1093,8 +1007,6 @@ class ResidentApi {
     return PageResult.from(data, _api.lastMeta, LostFoundItem.fromJson);
   }
 
-  // ----------------------------------------------------------- vehicles
-
   Future<List<Vehicle>> vehicles() async {
     final data = await _api.get('/user/vehicles');
     return asMapList(data).map(Vehicle.fromJson).toList(growable: false);
@@ -1140,18 +1052,11 @@ class ResidentApi {
     await _api.delete('/user/parking/requests/$id');
   }
 
-  // ----------------------------------------------------------- chat
-
   Future<List<Conversation>> conversations() async {
     final data = await _api.get('/user/chat/conversations');
     return asMapList(data).map(Conversation.fromJson).toList(growable: false);
   }
 
-  /// Starts (or reopens) a direct conversation with another resident.
-  ///
-  /// The backend accepts `recipientUserId`, a `contextType` (DIRECT for a
-  /// resident-to-resident chat) and an optional first `message`. It returns the
-  /// conversation entity with participants, so the UI can open the thread.
   Future<Conversation> startConversation({
     required String recipientUserId,
     String contextType = 'DIRECT',
@@ -1179,8 +1084,6 @@ class ResidentApi {
   Future<ChatMessage> sendMessage(String conversationId, String body) async {
     final data = await _api.post(
       '/user/chat/conversations/$conversationId/messages',
-      // The backend message schema expects `text` (and optional `attachments`),
-      // not `body`. Sending the wrong key produced a 422 and a stuck composer.
       body: {'text': body},
     );
     return ChatMessage.fromJson(asMapOrNull(data) ?? const {});

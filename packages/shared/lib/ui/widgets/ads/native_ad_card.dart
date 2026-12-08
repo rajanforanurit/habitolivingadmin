@@ -1,30 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../../../services/ads/ad_config.dart';
 import '../../../services/ads/ad_service.dart';
 import '../../tokens.dart';
 
-/// What kind of creative a slot is for.
-enum AdSlotKind {
-  /// A compact native ad that sits inline, like a row.
-  inline,
+enum AdSlotKind { inline, video }
 
-  /// The larger video-capable card used for the "Sponsored video" section.
-  video,
-}
-
-/// A native ad styled to match the app.
-///
-/// Uses the SDK's native *templates*, restyled with the app tokens, so no
-/// platform-specific layout code is needed. The card always carries the SDK's
-/// "Ad" badge, which AdMob policy requires on native ads, and wraps the ad in a
-/// labelled container so it is never mistaken for a post.
-///
-/// Failure is silent and takes no space: no fill, no network or an unsupported
-/// platform all collapse to nothing, so the feed never shows a hole.
 class NativeAdCard extends StatefulWidget {
   const NativeAdCard({super.key, this.kind = AdSlotKind.inline});
 
@@ -44,7 +28,6 @@ class _NativeAdCardState extends State<NativeAdCard> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Styling reads Tokens, so wait for the first dependency pass.
     if (!_requested) {
       _requested = true;
       unawaited(_load());
@@ -62,7 +45,10 @@ class _NativeAdCardState extends State<NativeAdCard> {
       adUnitId: unitId,
       request: AdService.instance.request(),
       nativeAdOptions: NativeAdOptions(
-        videoOptions: VideoOptions(startMuted: true, clickToExpandRequested: true),
+        videoOptions: VideoOptions(
+          startMuted: true,
+          clickToExpandRequested: true,
+        ),
       ),
       nativeTemplateStyle: _style(),
       listener: NativeAdListener(
@@ -121,16 +107,8 @@ class _NativeAdCardState extends State<NativeAdCard> {
     if (!_loaded || ad == null) return const SizedBox.shrink();
 
     final constraints = _isVideo
-        ? const BoxConstraints(
-            minWidth: 320,
-            minHeight: 320,
-            maxHeight: 400,
-          )
-        : const BoxConstraints(
-            minWidth: 320,
-            minHeight: 90,
-            maxHeight: 130,
-          );
+        ? const BoxConstraints(minWidth: 320, minHeight: 320, maxHeight: 400)
+        : const BoxConstraints(minWidth: 320, minHeight: 90, maxHeight: 130);
 
     final card = Container(
       decoration: BoxDecoration(

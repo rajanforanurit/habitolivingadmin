@@ -20,6 +20,9 @@ class Events {
   Events._();
 
   static const notification = 'notification:new';
+  static const residentRequested = 'resident:requested';
+  static const residentApproved = 'resident:approved';
+  static const residentRejected = 'resident:rejected';
   static const visitorArrived = 'visitor:arrived';
   static const visitorDecision = 'visitor:decision';
   static const visitorEntered = 'visitor:entered';
@@ -49,7 +52,6 @@ class Events {
   static const callMissed = 'call:missed';
   static const callSignal = 'call:signal';
 
-  /// Events a screen should treat as "something changed, reload your list".
   static const refreshHints = {
     notification,
     visitorArrived,
@@ -74,8 +76,6 @@ class Events {
   };
 }
 
-/// Socket.IO connection with automatic reconnection.
-
 class SocketService {
   SocketService._();
   static final SocketService instance = SocketService._();
@@ -85,13 +85,18 @@ class SocketService {
   final Map<String, List<void Function(RealtimeEvent)>> _listeners = {};
   Timer? _reconnectTimer;
 
-  /// Current connection state, for a status indicator.
   final ValueNotifier<bool> connected = ValueNotifier<bool>(false);
 
-  /// Connects (or reconnects) with an access token.
-  ///
-  /// Calling this with a different token closes the old socket and opens a new
-  /// one, which is what happens after a refresh.
+  /// Called when the server rejects the handshake token (expired after 15
+  /// minutes, or revoked). AppServices refreshes the token and reconnects.
+  /// Without this, any reconnect after the first 15 minutes failed for good:
+  /// no call events, no call signaling, no live updates.
+  Future<void> Function()? onAuthError;
+
+  /// Newest access token; a reconnect uses it instead of the handshake one.
+  String? _latestToken;
+  DateTime? _lastAuthRecovery;
+
   void connect(String? accessToken) {
     if (accessToken == null || accessToken.isEmpty) {
       disconnect();
@@ -101,11 +106,12 @@ class SocketService {
 
     closeSocket();
     _token = accessToken;
+    _latestToken = accessToken;
 
     final socket = io.io(
       kSocketUrl,
       io.OptionBuilder()
-          .setTransports(['websocket'])
+          .setTransports(['polling', 'websocket'])
           .enableReconnection()
           .setReconnectionAttempts(20)
           .setReconnectionDelay(1000)
@@ -125,31 +131,39 @@ class SocketService {
     });
 
     socket.onConnectError((err) {
+      _recoverAuth(err);
       connected.value = false;
       debugPrint('Socket connect error: $err');
     });
 
-    // Fan every known event out to listeners.
-    for (final name in _allEventNames) {
-      socket.on(name, (data) {
-        final event = RealtimeEvent(name, _asMap(data));
-        final subs = _listeners[name];
-        if (subs == null || subs.isEmpty) return;
-        for (final cb in List.of(subs)) {
-          try {
-            cb(event);
-          } catch (e) {
-            debugPrint('Socket listener for $name threw: $e');
-          }
-        }
-      });
+    _wired.clear();
+    for (final name in <String>{..._allEventNames, ..._listeners.keys}) {
+      _wire(socket, name);
     }
 
     _socket = socket;
   }
 
-  /// Sends an event to the server (used for WebRTC call signaling).
-  /// Returns false when the socket is not connected.
+  final Set<String> _wired = <String>{};
+
+  void _wire(io.Socket socket, String name) {
+    if (!_wired.add(name)) return;
+    socket.on(name, (data) => _dispatch(name, data));
+  }
+
+  void _dispatch(String name, dynamic data) {
+    final event = RealtimeEvent(name, _asMap(data));
+    final subs = _listeners[name];
+    if (subs == null || subs.isEmpty) return;
+    for (final cb in List.of(subs)) {
+      try {
+        cb(event);
+      } catch (e) {
+        debugPrint('Socket listener for $name threw: $e');
+      }
+    }
+  }
+
   bool emit(String event, Map<String, dynamic> data) {
     final socket = _socket;
     if (socket == null || !socket.connected) return false;
@@ -157,17 +171,49 @@ class SocketService {
     return true;
   }
 
-  /// Re-handshakes after a token refresh. Safe to call often.
+  /// Remembers a refreshed access token. A connected socket keeps running (the
+  /// server only checks the token at handshake); the next reconnect uses it.
   void refreshToken(String? accessToken) {
     if (accessToken == null || accessToken.isEmpty) return;
-    if (accessToken == _token && connected.value) return;
+    _latestToken = accessToken;
+    if (connected.value && _socket != null) return;
     connect(accessToken);
   }
 
-  /// Subscribes to an event. Returns a function that cancels the subscription.
+  /// Opens a fresh socket with the newest token if it is down, e.g. when the
+  /// app comes back to the foreground or before a call.
+  void reconnectIfDown() {
+    if (connected.value) return;
+    final token = _latestToken ?? _token;
+    if (token == null || token.isEmpty) return;
+    _token = null;
+    connect(token);
+  }
+
+  void _recoverAuth(dynamic err) {
+    final text = '$err';
+    if (!text.contains('AUTH_')) return;
+    final latest = _latestToken;
+    if (latest != null && latest != _token) {
+      // A newer token exists: re-handshake with it (outside this callback).
+      Future<void>.delayed(Duration.zero, () => connect(latest));
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastAuthRecovery;
+    if (last != null && now.difference(last) < const Duration(seconds: 15)) {
+      return;
+    }
+    _lastAuthRecovery = now;
+    final recover = onAuthError;
+    if (recover != null) unawaited(recover());
+  }
+
   void Function() on(String event, void Function(RealtimeEvent) cb) {
     final subs = _listeners.putIfAbsent(event, () => []);
     subs.add(cb);
+    final socket = _socket;
+    if (socket != null) _wire(socket, event);
     return () {
       final list = _listeners[event];
       if (list == null) return;
@@ -186,14 +232,13 @@ class SocketService {
     final socket = _socket;
     if (socket == null) return;
     _socket = null;
+    _wired.clear();
     try {
       socket.dispose();
     } catch (_) {
-      // Already disposed.
     }
   }
 
-  /// Every event name the app cares about, plus a wildcard for anything new.
   static const List<String> _allEventNames = [
     Events.notification,
     Events.visitorArrived,
@@ -224,6 +269,9 @@ class SocketService {
     Events.callEnded,
     Events.callMissed,
     Events.callSignal,
+    Events.residentRequested,
+    Events.residentApproved,
+    Events.residentRejected,
     'notification:flat',
     'notification:admin',
     'notification:society',
@@ -241,7 +289,6 @@ class SocketService {
           return decoded.map((k, v) => MapEntry(k.toString(), v));
         }
       } catch (_) {
-        // Not JSON; ignore.
       }
     }
     return const <String, dynamic>{};

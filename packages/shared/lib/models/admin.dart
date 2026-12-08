@@ -1,17 +1,8 @@
+import 'attachments.dart';
 import 'json.dart';
 
-/// Admin, guard and platform models.
-///
-/// Same rules as the resident models: nested wins, flat is the fallback, and a
-/// missing optional field degrades rather than throwing.
+export 'attachments.dart' show FileAttachment, AttachmentKind;
 
-// ------------------------------------------------------------- approvals
-
-/// One item in the admin moderation queue.
-///
-/// The approval request is a wrapper around an entity: `entityType` says what
-/// is being moderated and `entityId` points at it. The admin actions on this
-/// queue take the approval-request id, never the entity id.
 class ApprovalRequest {
   const ApprovalRequest({
     required this.id,
@@ -58,8 +49,6 @@ class ApprovalRequest {
   final String id;
   final String status;
 
-  /// The backend status exactly as sent (`UNDER_REVIEW`). [status] is the
-  /// display label; compare against this one in code.
   final String rawStatus;
   final String entityType;
   final String entityId;
@@ -84,9 +73,6 @@ class ApprovalRequest {
   };
 }
 
-// ------------------------------------------------------------ admin: staff
-
-/// A staff member employed by the society.
 class Staff {
   const Staff({
     required this.id,
@@ -130,7 +116,6 @@ class Staff {
   final DateTime? joinedAt;
 }
 
-/// A vendor or agency supplying staff or services.
 class Vendor {
   const Vendor({
     required this.id,
@@ -166,7 +151,6 @@ class Vendor {
   final DateTime? contractUntil;
 }
 
-/// A task assigned to staff.
 class StaffTask {
   const StaffTask({
     required this.id,
@@ -202,7 +186,6 @@ class StaffTask {
   final DateTime? createdAt;
 }
 
-/// A society asset (equipment, furniture, appliances).
 class Asset {
   const Asset({
     required this.id,
@@ -235,9 +218,6 @@ class Asset {
   final DateTime? purchaseDate;
 }
 
-// --------------------------------------------------------- admin: vehicles
-
-/// A vehicle registered in the society (admin view).
 class SocietyVehicle {
   const SocietyVehicle({
     required this.id,
@@ -275,7 +255,6 @@ class SocietyVehicle {
   final String? slotLabel;
 }
 
-/// A guard on duty.
 class Guard {
   const Guard({
     required this.id,
@@ -289,7 +268,6 @@ class Guard {
   });
 
   factory Guard.fromJson(Map<String, dynamic> json) {
-    // The backend nests the person under `user` and sends the gate as an id.
     final user = asMapOrNull(json['user']);
     return Guard(
       id: asString(json['id'] ?? json['userId']),
@@ -315,7 +293,6 @@ class Guard {
   final bool onDuty;
 }
 
-/// A gate in the society.
 class Gate {
   const Gate({required this.id, required this.name, this.assignedGuards = 0});
 
@@ -330,9 +307,6 @@ class Gate {
   final int assignedGuards;
 }
 
-// ------------------------------------------------------------- admin: money
-
-/// A charge definition used when generating invoices.
 class Charge {
   const Charge({
     required this.id,
@@ -365,7 +339,6 @@ class Charge {
   final bool active;
 }
 
-/// An expense recorded by the admin.
 class Expense {
   const Expense({
     required this.id,
@@ -404,7 +377,6 @@ class Expense {
   final String? note;
 }
 
-/// The finance summary shown at the top of the admin finance screen.
 class FinanceSummary {
   const FinanceSummary({
     this.collected = 0,
@@ -421,8 +393,6 @@ class FinanceSummary {
     return FinanceSummary(
       collected: asDouble(json['collected'] ?? json['totalCollected']),
       outstanding: asDouble(json['outstanding'] ?? json['totalOutstanding']),
-      // The backend reports overdue as a *count of invoices* under
-      // `overdueInvoices`; the amount-shaped key is kept for other callers.
       overdue: overdueAmount,
       overdueInvoiceCount: asInt(json['overdueInvoices']),
       expenses: asDouble(json['expenses'] ?? json['totalExpenses']),
@@ -447,7 +417,6 @@ class FinanceSummary {
   static const empty = FinanceSummary();
 }
 
-/// A payment record as the admin sees it.
 class AdminPayment {
   const AdminPayment({
     required this.id,
@@ -485,9 +454,6 @@ class AdminPayment {
   final DateTime? paidAt;
 }
 
-// -------------------------------------------------------------- admin: misc
-
-/// A role with its permission set.
 class Role {
   const Role({
     required this.id,
@@ -517,7 +483,6 @@ class Role {
   final int memberCount;
 }
 
-/// An administrator account inside a society.
 class AdminUser {
   const AdminUser({
     required this.id,
@@ -564,7 +529,6 @@ class AdminUser {
   final DateTime? lastLoginAt;
 }
 
-/// A society announcement or notice as the admin sees it.
 class AdminNotice {
   const AdminNotice({
     required this.id,
@@ -575,6 +539,7 @@ class AdminNotice {
     this.publishedAt,
     this.authorName,
     this.createdAt,
+    this.attachments = const [],
   });
 
   factory AdminNotice.fromJson(Map<String, dynamic> json) => AdminNotice(
@@ -582,12 +547,11 @@ class AdminNotice {
     title: asString(json['title'], fallback: 'Notice'),
     type: humanize(asString(json['type'], fallback: 'ANNOUNCEMENT')),
     status: humanize(asString(json['status'], fallback: 'DRAFT')),
-    audience: asStringOrNull(json['audience']) == null
-        ? null
-        : humanize(asString(json['audience'])),
+    audience: _audienceLabel(json['audience']),
     publishedAt: asDateOrNull(json['publishedAt']),
     authorName: asStringOrNull(json['authorName']),
     createdAt: asDateOrNull(json['createdAt']),
+    attachments: FileAttachment.listFrom(json),
   );
 
   final String id;
@@ -598,9 +562,31 @@ class AdminNotice {
   final DateTime? publishedAt;
   final String? authorName;
   final DateTime? createdAt;
+
+  /// Files attached to the notice (PDF, Excel, images).
+  final List<FileAttachment> attachments;
+
+  bool get hasAttachments => attachments.isNotEmpty;
+
+  /// The backend sends the audience as `{all, towerIds, flatIds}`; older
+  /// payloads used a plain string.
+  static String? _audienceLabel(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is String) return raw.isEmpty ? null : humanize(raw);
+    if (raw is Map) {
+      if (raw['all'] != false) return 'Everyone';
+      final towers = raw['towerIds'] is List ? (raw['towerIds'] as List).length : 0;
+      final flats = raw['flatIds'] is List ? (raw['flatIds'] as List).length : 0;
+      final parts = [
+        if (towers > 0) '$towers tower${towers == 1 ? '' : 's'}',
+        if (flats > 0) '$flats flat${flats == 1 ? '' : 's'}',
+      ];
+      return parts.isEmpty ? null : parts.join(', ');
+    }
+    return null;
+  }
 }
 
-/// A support ticket (society support or platform support).
 class SupportTicket {
   const SupportTicket({
     required this.id,
@@ -640,7 +626,6 @@ class SupportTicket {
   final String? resolution;
 }
 
-/// An audit log entry.
 class AuditLog {
   const AuditLog({
     required this.id,
@@ -671,7 +656,6 @@ class AuditLog {
   final DateTime? createdAt;
 }
 
-/// A platform-level report row (used by the reports screens).
 class ReportSummary {
   const ReportSummary({
     required this.title,
@@ -693,10 +677,6 @@ class ReportSummary {
   final double? trend;
 }
 
-// ------------------------------------------------------- guard: dashboard
-
-/// The guard's daily briefing: how much is waiting at the gate right now.
-/// Matches `GET /guard/dashboard` exactly.
 class GuardDashboard {
   const GuardDashboard({
     this.todayVisitors = 0,
@@ -730,7 +710,6 @@ class GuardDashboard {
     );
   }
 
-  /// What happened at the gate today, including completed visits.
   final int todayVisitors;
   final int todayDeliveries;
   final int domesticHelpPresent;
@@ -741,7 +720,6 @@ class GuardDashboard {
   final int activeVisitors;
   final int activeAlerts;
 
-  /// Recent gate movement, newest first: `{flatLabel, name, status, id, …}`.
   final List<Map<String, dynamic>> recentActivity;
 
   bool get hasWork =>
@@ -750,7 +728,6 @@ class GuardDashboard {
   static const empty = GuardDashboard();
 }
 
-/// An emergency alert broadcast to guards and admins.
 class EmergencyAlert {
   const EmergencyAlert({
     required this.id,
@@ -795,7 +772,6 @@ class EmergencyAlert {
   bool get isActive => status.toUpperCase() == 'ACTIVE';
 }
 
-/// A domestic worker expected on today's roster.
 class ExpectedHelper {
   const ExpectedHelper({
     required this.id,
@@ -829,9 +805,6 @@ class ExpectedHelper {
   final bool checkedIn;
 }
 
-// ------------------------------------------------------ super admin: platform
-
-/// A society as the platform operator sees it.
 class PlatformSociety {
   const PlatformSociety({
     required this.id,
@@ -852,8 +825,6 @@ class PlatformSociety {
   });
 
   factory PlatformSociety.fromJson(Map<String, dynamic> json) {
-    // The list/detail record carries no admin; a pending registration has its
-    // applicant. The real administrators come from the administration endpoint.
     final primaryAdmin =
         asMapOrNull(json['primaryAdmin']) ?? asMapOrNull(json['applicant']);
     final plan = asMapOrNull(json['plan']);
@@ -884,8 +855,6 @@ class PlatformSociety {
   final String? propertyType;
   final int? totalUnits;
 
-  /// Backend status (`PENDING`, `ACTIVE`, `INACTIVE`, `REJECTED`, ...). Use
-  /// this for logic; [status] is the display label.
   final String rawStatus;
   final String? code;
   final String? city;
@@ -898,7 +867,6 @@ class PlatformSociety {
   final Map<String, bool> features;
 }
 
-/// A subscription plan.
 class Plan {
   const Plan({
     required this.id,
@@ -931,8 +899,6 @@ class Plan {
   final bool isActive;
 }
 
-/// The platform health snapshot (`/super-admin/monitoring/health`),
-/// matching the backend exactly.
 class PlatformHealth {
   const PlatformHealth({
     this.status = 'UNKNOWN',
@@ -980,7 +946,6 @@ class PlatformHealth {
   }
 }
 
-/// A security event from the platform security screen.
 class SecurityEvent {
   const SecurityEvent({
     required this.id,
@@ -1016,7 +981,6 @@ class SecurityEvent {
   final DateTime? createdAt;
 }
 
-/// A login history entry.
 class LoginRecord {
   const LoginRecord({
     required this.id,
@@ -1047,7 +1011,6 @@ class LoginRecord {
   final DateTime? loggedAt;
 }
 
-/// A notification template (platform or society).
 class NotificationTemplate {
   const NotificationTemplate({
     required this.id,
@@ -1080,11 +1043,9 @@ class NotificationTemplate {
   final String? channel;
 }
 
-/// Reads `address` as a map (it may be absent or a string).
 Map<String, dynamic> _addr(Map<String, dynamic> json) =>
     asMapOrNull(json['address']) ?? const {};
 
-/// Reads the role name from either a nested role object or a flat field.
 String? _roleName(Map<String, dynamic> json) {
   return asStringOrNull(at(json['role'], 'name') ?? json['roleName']);
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -12,11 +12,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// The physical building: what towers exist, how they are numbered, where the
-/// gates are, what the society is called.
-///
-/// Set once when the society is onboarded, touched rarely afterwards — which is
-/// exactly why it lives on one screen instead of behind six menus.
 class SetupHomeScreen extends StatefulWidget {
   const SetupHomeScreen({super.key});
 
@@ -40,8 +35,6 @@ class _SetupHomeScreenState extends State<SetupHomeScreen> {
 
   Future<void> _pull() => _asyncReload();
 
-  /// Sections await this before their own follow-up UI work, so mutating a row
-  /// waits for the refresh to be kicked off.
   Future<void> _asyncReload() async {
     _reload();
   }
@@ -125,8 +118,6 @@ class _SetupHomeScreenState extends State<SetupHomeScreen> {
   }
 }
 
-// ---------------------------------------------------------------- society
-
 class _SocietyProfile extends StatelessWidget {
   const _SocietyProfile({
     required this.loading,
@@ -188,10 +179,7 @@ class _SocietyProfile extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        [
-                          if (code != null) code,
-                          if (units > 0) '$units units',
-                        ].join(' · '),
+                        [?code, if (units > 0) '$units units'].join(' · '),
                         style: TextStyle(
                           fontFamily: Tokens.fontFamily,
                           fontSize: Tokens.typeXs,
@@ -318,8 +306,6 @@ class _SocietyEditDialogState extends State<_SocietyEditDialog> {
     );
   }
 }
-
-// ---------------------------------------------------------------- towers
 
 class _Towers extends StatelessWidget {
   const _Towers({required this.future, required this.onChanged});
@@ -504,8 +490,6 @@ class _TowerDialogState extends State<_TowerDialog> {
     );
   }
 }
-
-// ---------------------------------------------------------------- flats
 
 class _Flats extends StatelessWidget {
   const _Flats({required this.towersFuture, required this.onChanged});
@@ -860,8 +844,6 @@ class _FlatDialogState extends State<_FlatDialog> {
   }
 }
 
-// ---------------------------------------------------------------- gates
-
 class _Gates extends StatelessWidget {
   const _Gates({required this.future, required this.onChanged});
 
@@ -1057,8 +1039,6 @@ class _GateDialogState extends State<_GateDialog> {
   }
 }
 
-// ---------------------------------------------------------------- blocks
-
 class _Blocks extends StatelessWidget {
   const _Blocks({required this.future, required this.onChanged});
 
@@ -1219,8 +1199,6 @@ class _BlockDialogState extends State<_BlockDialog> {
     );
   }
 }
-
-// ---------------------------------------------------------------- shared
 
 class _AddRow extends StatelessWidget {
   const _AddRow({

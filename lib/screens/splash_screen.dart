@@ -1,12 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/ui/tokens.dart';
 
-/// Shown while the stored session is being validated.
-///
-/// It is deliberately plain: a wordmark and a progress indicator on the brand
-/// ground, so a slow start reads as "loading the app" rather than a broken
-/// screen.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 

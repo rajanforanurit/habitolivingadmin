@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -11,11 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Property listings, from the admin's moderation seat.
-///
-/// Every property a resident posts passes through review before it goes
-/// live. The queue is the approval pipeline; these two tabs are the parts it
-/// feeds — the listings themselves, and the reports filed against them.
 class PropertyAdminScreen extends StatefulWidget {
   const PropertyAdminScreen({super.key});
 

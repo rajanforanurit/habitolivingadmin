@@ -2,12 +2,6 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'tokens.dart';
 
-/// Builds the shadcn ThemeData from [Tokens].
-///
-/// shadcn's ColorScheme expects the full 24-role set, so each token is mapped
-/// to the role that fits it: brand green becomes `primary`, the neutral ramp
-/// becomes background/card/muted, and the semantic colours become the chart and
-/// status roles.
 class AppTheme {
   AppTheme._();
 
@@ -82,20 +76,15 @@ class AppTheme {
         chart4: isDark ? const Color(0xFFB98BD8) : const Color(0xFF6B4A8F),
         chart5: isDark ? const Color(0xFF6FC3B0) : const Color(0xFF1C7A54),
       ),
-      // shadcn multiplies this base radius for every component. 0.5 * 16 = 8px
-      // on a medium control; small enough to read as precise rather than soft.
       radius: 0.5,
       scaling: 1,
       typography: _typography(),
       surfaceOpacity: isDark ? 0.12 : 0.04,
       surfaceBlur: 8,
-      density: Density.defaultDensity, // 16px container / 8px gap base
+      density: Density.defaultDensity,
     );
   }
 
-  /// Instrument Sans for everything, Plus Jakarta Sans for figures and the
-  /// wordmark. Sizes follow the tokens; body copy is capped at 15-17px so list
-  /// rows stay compact without feeling cramped.
   static Typography _typography() {
     final sans = TextStyle(fontFamily: Tokens.fontFamily, color: Tokens.ink);
 

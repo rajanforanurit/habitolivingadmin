@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/ops.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
@@ -6,14 +6,6 @@ import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'property_layout_editor.dart';
 
-/// Editor for a society's property details (type, towers and flats) and hospitals.
-///
-/// Used by the Super Admin when creating a society, approving a registration
-/// and editing later. Society admins never see this editor: the backend
-/// rejects their writes to these fields as well.
-///
-/// Read the result through the state: `key.currentState!.details`,
-/// `.hospitals` and `.validate()`.
 class PropertyInfoEditor extends StatefulWidget {
   const PropertyInfoEditor({
     super.key,
@@ -26,23 +18,17 @@ class PropertyInfoEditor extends StatefulWidget {
     this.onChanged,
   });
 
-  /// `MULTIFAMILY` / `SINGLE_FAMILY`, or null when none has been chosen yet.
   final String? initialPropertyType;
 
-  /// Create and approve need a complete layout. When editing an older society that
-  /// has none, this is false so the description and hospitals can still be saved alone.
   final bool layoutRequired;
 
-  /// The type is fixed once units exist.
   final bool lockType;
 
-  /// Called after layout edits so the parent can enable or disable its save button.
   final VoidCallback? onChanged;
 
   final PropertyDetails initialDetails;
   final List<Hospital> initialHospitals;
 
-  /// Pre-fills the property name (the society name, usually).
   final String? initialPropertyName;
 
   @override
@@ -74,13 +60,22 @@ class _HospitalRow {
 
 class PropertyInfoEditorState extends State<PropertyInfoEditor> {
   late final _propertyName = TextEditingController(
-    text: widget.initialDetails.propertyName ?? widget.initialPropertyName ?? '',
+    text:
+        widget.initialDetails.propertyName ?? widget.initialPropertyName ?? '',
   );
-  late final _description = TextEditingController(text: widget.initialDetails.description ?? '');
+  late final _description = TextEditingController(
+    text: widget.initialDetails.description ?? '',
+  );
   final _layout = GlobalKey<PropertyLayoutEditorState>();
-  late final _parking = TextEditingController(text: widget.initialDetails.parkingInfo ?? '');
-  late final _notes = TextEditingController(text: widget.initialDetails.notes ?? '');
-  late final List<_HospitalRow> _hospitals = widget.initialHospitals.map(_HospitalRow.new).toList();
+  late final _parking = TextEditingController(
+    text: widget.initialDetails.parkingInfo ?? '',
+  );
+  late final _notes = TextEditingController(
+    text: widget.initialDetails.notes ?? '',
+  );
+  late final List<_HospitalRow> _hospitals = widget.initialHospitals
+      .map(_HospitalRow.new)
+      .toList();
 
   @override
   void dispose() {
@@ -93,16 +88,14 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
     super.dispose();
   }
 
-  /// The chosen property type (null until one is selected).
-  String? get propertyType => _layout.currentState?.propertyType ?? widget.initialPropertyType;
+  String? get propertyType =>
+      _layout.currentState?.propertyType ?? widget.initialPropertyType;
 
-  /// True when the layout (every tower, or the house block) is fully configured.
   bool get isLayoutComplete => _layout.currentState?.isComplete ?? false;
 
-  /// Whether the parent should treat the layout as part of what is being saved.
-  bool get _layoutInPlay => widget.layoutRequired || _layout.currentState?.propertyType != null;
+  bool get _layoutInPlay =>
+      widget.layoutRequired || _layout.currentState?.propertyType != null;
 
-  /// The details as entered.
   PropertyDetails get details => PropertyDetails(
     propertyName: _propertyName.text,
     description: _description.text,
@@ -128,20 +121,22 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
         ),
   ];
 
-  /// Returns a message for the first problem, or null when the data is valid.
   String? validate() {
     for (final h in _hospitals) {
-      final hasAny = h.name.text.trim().isNotEmpty || h.phone.text.trim().isNotEmpty;
+      final hasAny =
+          h.name.text.trim().isNotEmpty || h.phone.text.trim().isNotEmpty;
       if (!hasAny) continue;
       if (h.name.text.trim().length < 2) return 'Each hospital needs a name.';
-      if (h.phone.text.trim().length < 3) return 'Each hospital needs a phone number.';
+      if (h.phone.text.trim().length < 3)
+        return 'Each hospital needs a phone number.';
     }
     final name = _propertyName.text.trim();
-    if (name.isNotEmpty && name.length < 2) return 'Property name is too short.';
-    // The layout must be complete before the society can be created or approved.
+    if (name.isNotEmpty && name.length < 2)
+      return 'Property name is too short.';
     final layoutState = _layout.currentState;
     if (widget.layoutRequired || layoutState?.propertyType != null) {
-      if (layoutState == null) return 'Choose a property type: Multifamily or Single family.';
+      if (layoutState == null)
+        return 'Choose a property type: Multifamily or Single family.';
       final problem = layoutState.validate();
       if (problem != null) return problem;
     }
@@ -162,7 +157,11 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
       keyboardType: type,
       maxLines: maxLines,
       textCapitalization: caps,
-      decoration: InputDecoration(labelText: label, hintText: hint, alignLabelWithHint: maxLines > 1),
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        alignLabelWithHint: maxLines > 1,
+      ),
     ),
   );
 
@@ -191,7 +190,9 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
           'Hospitals',
           trailing: TextButton.icon(
             onPressed: () => setState(
-              () => _hospitals.add(_HospitalRow(const Hospital(name: '', phone: ''))),
+              () => _hospitals.add(
+                _HospitalRow(const Hospital(name: '', phone: '')),
+              ),
             ),
             icon: const AppIcon(Icons2.add, size: IconSize.inline),
             label: const Text('Add'),
@@ -199,7 +200,9 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
         ),
         const SizedBox(height: Tokens.space2),
         if (_hospitals.isEmpty)
-          const _Hint('Residents and guards see these under emergency numbers.'),
+          const _Hint(
+            'Residents and guards see these under emergency numbers.',
+          ),
         for (var i = 0; i < _hospitals.length; i++) _hospitalCard(i),
       ],
     );
@@ -219,13 +222,20 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
                   child: TextField(
                     controller: row.name,
                     textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'Hospital name'),
+                    decoration: const InputDecoration(
+                      labelText: 'Hospital name',
+                    ),
                   ),
                 ),
                 IconButton(
                   tooltip: 'Remove hospital',
-                  icon: AppIcon(Icons2.delete, size: IconSize.row, color: Tokens.inkFaint),
-                  onPressed: () => setState(() => _hospitals.removeAt(i).dispose()),
+                  icon: AppIcon(
+                    Icons2.delete,
+                    size: IconSize.row,
+                    color: Tokens.inkFaint,
+                  ),
+                  onPressed: () =>
+                      setState(() => _hospitals.removeAt(i).dispose()),
                 ),
               ],
             ),
@@ -238,13 +248,19 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
             const SizedBox(height: Tokens.space2),
             TextField(
               controller: row.address,
-              decoration: const InputDecoration(labelText: 'Address (optional)'),
+              decoration: const InputDecoration(
+                labelText: 'Address (optional)',
+              ),
             ),
             const SizedBox(height: Tokens.space2),
             TextField(
               controller: row.distance,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Distance in km (optional)'),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Distance in km (optional)',
+              ),
             ),
             const SizedBox(height: Tokens.space2),
             Row(
@@ -252,7 +268,11 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
                 Expanded(
                   child: Text(
                     'Open 24×7',
-                    style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.ink),
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeSm,
+                      color: Tokens.ink,
+                    ),
                   ),
                 ),
                 AppSwitch(
@@ -277,7 +297,11 @@ class _Hint extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: Tokens.space3),
     child: Text(
       text,
-      style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkFaint),
+      style: TextStyle(
+        fontFamily: Tokens.fontFamily,
+        fontSize: Tokens.typeSm,
+        color: Tokens.inkFaint,
+      ),
     ),
   );
 }

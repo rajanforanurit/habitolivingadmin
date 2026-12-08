@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/admin.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -13,14 +13,6 @@ import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/future_body.dart';
 import '../widgets/validators.dart';
 
-/// Vendors of one society: the outside companies it hires.
-///
-/// Super Admin only. Society admins can no longer add or change vendors; the
-/// platform team does it here.
-///
-/// Distinct from staff, who are employed directly. A vendor is the agency —
-/// security contractor, lift AMC, waste removal — and the person to call when
-/// the lift is stuck at 11 PM.
 class SuperSocietyVendorsScreen extends StatefulWidget {
   const SuperSocietyVendorsScreen({
     super.key,
@@ -40,8 +32,8 @@ class _SuperSocietyVendorsScreenState extends State<SuperSocietyVendorsScreen> {
   int _revision = 0;
   late Future<PageResult<Vendor>> _vendors = _load();
 
-  Future<PageResult<Vendor>> _load() =>
-      AppServices.instance.superAdmin.societyVendors(widget.societyId, limit: 50);
+  Future<PageResult<Vendor>> _load() => AppServices.instance.superAdmin
+      .societyVendors(widget.societyId, limit: 50);
 
   void _reload() => setState(() {
     _vendors = _load();
@@ -57,7 +49,8 @@ class _SuperSocietyVendorsScreenState extends State<SuperSocietyVendorsScreen> {
         onPressed: () async {
           final ok = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
-              builder: (_) => SuperVendorEditScreen(societyId: widget.societyId),
+              builder: (_) =>
+                  SuperVendorEditScreen(societyId: widget.societyId),
             ),
           );
           if (ok == true) _reload();
@@ -203,9 +196,12 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// Adds or edits a vendor of one society (Super Admin only).
 class SuperVendorEditScreen extends StatefulWidget {
-  const SuperVendorEditScreen({super.key, required this.societyId, this.vendor});
+  const SuperVendorEditScreen({
+    super.key,
+    required this.societyId,
+    this.vendor,
+  });
 
   final String societyId;
   final Vendor? vendor;
@@ -340,9 +336,7 @@ class _SuperVendorEditScreenState extends State<SuperVendorEditScreen> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 validator: Validators.mobile,
-                decoration: const InputDecoration(
-                  labelText: 'Mobile number',
-                ),
+                decoration: const InputDecoration(labelText: 'Mobile number'),
               ),
             ),
             SizedBox(height: Tokens.space3),

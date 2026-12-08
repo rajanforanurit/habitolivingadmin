@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -16,13 +16,6 @@ import 'gate_screen.dart';
 import 'notices_screen.dart';
 import '../notifications_inbox_screen.dart';
 
-/// The admin's morning: what is true right now.
-///
-/// Built from the same numbers an admin would otherwise open several screens
-/// to see — the approval queue, the building counts, and any open panic
-/// alerts. Each count is a link, not a decoration: tapping
-/// "7 pending" opens the approvals list, because a dashboard that only reports
-/// is a dashboard nobody opens twice.
 class OverviewTab extends StatefulWidget {
   const OverviewTab({super.key});
 
@@ -156,7 +149,6 @@ class _OverviewTabState extends State<OverviewTab> with TabHost<OverviewTab> {
   }
 }
 
-/// The queue of submitted approvals, three deep with a link to the full list.
 class _Queue extends StatelessWidget {
   const _Queue({required this.future});
   final Future<PageResult<ApprovalRequest>> future;
@@ -247,7 +239,6 @@ class _Row extends StatelessWidget {
   }
 }
 
-/// The building's numbers, each one tappable.
 class _Breakdown extends StatelessWidget {
   const _Breakdown({required this.future});
   final Future<Map<String, dynamic>> future;
@@ -385,8 +376,6 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// Open panic alerts. A missed panic is the failure that matters most, so this
-/// strip is loud and every alert can be resolved from here.
 class _AlertStrip extends StatelessWidget {
   const _AlertStrip({required this.future, required this.onResolved});
 

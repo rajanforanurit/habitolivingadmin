@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/admin.dart';
 import 'package:habitoliving_shared/services/format.dart';
@@ -7,11 +7,6 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 
-/// The immutable audit trail: who did what, to what, and when.
-///
-/// Every privileged action on the platform writes a row here — approvals,
-/// block events, impersonations, config changes. It is the one screen with no
-/// edit affordances at all, on purpose.
 class AuditLogScreen extends StatefulWidget {
   const AuditLogScreen({
     super.key,
@@ -20,8 +15,6 @@ class AuditLogScreen extends StatefulWidget {
     this.subtitle = 'Everything with a paper trail',
   });
 
-  /// Fetches the newest entries. Kept as a closure so the caller picks the
-  /// scope (society admin → own society, super admin → platform).
   final Future<List<AuditLog>> Function() fetch;
 
   final String title;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -11,12 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Polls: the society's way of asking everyone at once.
-///
-/// A poll goes DRAFT (composing) → ACTIVE (residents vote) → CLOSED. Results
-/// are aggregate-only when the poll is anonymous. Creating one here wires it
-/// to the standard question shape; multi-question elections stay in the board
-/// room, not the app.
 class PollsScreen extends StatefulWidget {
   const PollsScreen({super.key});
 
@@ -313,8 +307,6 @@ class _Action extends StatelessWidget {
   }
 }
 
-/// Compose a single-question poll. Multi-question surveys and elections are
-/// authored by the society board, not from a phone.
 class PollCreateScreen extends StatefulWidget {
   const PollCreateScreen({super.key});
 

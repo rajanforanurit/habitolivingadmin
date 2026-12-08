@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -11,10 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Security incidents: what was reported, and what has been done about it.
-///
-/// An incident moves OPEN → INVESTIGATING → CLOSED. Closing it requires a
-/// note — "false alarm", "fixed the light" — because the next shift will ask.
 class IncidentsScreen extends StatefulWidget {
   const IncidentsScreen({super.key});
 

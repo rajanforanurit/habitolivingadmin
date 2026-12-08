@@ -5,23 +5,15 @@ import '../../models/json.dart';
 import '../../models/resident.dart';
 import '../api_client.dart';
 
-/// Guard API client: the 32 routes under `/guard`.
-///
-/// The guard's job at the gate is fast lookup and clear decisions, so this
-/// client keeps those actions one call each: lookup a flat, verify a pass,
-/// record entry or exit, deny.
 class GuardApi {
   GuardApi(this._api);
   final ApiClient _api;
 
-  /// Today's briefing: expected visitors, pending approvals, active alerts and
-  /// the assigned gate.
   Future<GuardDashboard> dashboard() async {
     final data = await _api.get('/guard/dashboard');
     return GuardDashboard.fromJson(reqMap(data, field: 'dashboard'));
   }
 
-  /// The gate this guard is assigned to.
   Future<String> myGate() async {
     final data = await _api.get('/guard/gate');
     return asString(
@@ -30,7 +22,6 @@ class GuardApi {
     );
   }
 
-  /// Look up a destination flat by label. Returns the matching flats.
   Future<List<Map<String, dynamic>>> lookupFlat(String query) async {
     final data = await _api.get(
       '/guard/flats/lookup',
@@ -39,7 +30,6 @@ class GuardApi {
     return asMapList(data);
   }
 
-  /// Search visitor records (history and current).
   Future<PageResult<Visitor>> visitors({
     int page = 1,
     int limit = 20,
@@ -58,25 +48,21 @@ class GuardApi {
     return PageResult.from(data, _api.lastMeta, Visitor.fromJson);
   }
 
-  /// Visitors waiting for a resident decision.
   Future<List<Visitor>> pendingVisitors() async {
     final data = await _api.get('/guard/visitors/pending');
     return asMapList(data).map(Visitor.fromJson).toList(growable: false);
   }
 
-  /// Visitors currently inside the society.
   Future<List<Visitor>> activeVisitors() async {
     final data = await _api.get('/guard/visitors/active');
     return asMapList(data).map(Visitor.fromJson).toList(growable: false);
   }
 
-  /// Pre-approved visitors expected today.
   Future<List<Visitor>> expectedVisitors() async {
     final data = await _api.get('/guard/visitors/expected');
     return asMapList(data).map(Visitor.fromJson).toList(growable: false);
   }
 
-  /// Register a walk-in visitor and ask the resident to approve.
   Future<Visitor> registerVisitor({
     required String name,
     required String flatId,
@@ -98,7 +84,6 @@ class GuardApi {
     return Visitor.fromJson(reqMap(data, field: 'visitor'));
   }
 
-  /// Verify a visitor pass by its OTP code or scanned QR token.
   Future<Visitor> verifyPass(String code) async {
     final data = await _api.post(
       '/guard/visitors/verify',
@@ -107,7 +92,6 @@ class GuardApi {
     return Visitor.fromJson(reqMap(data, field: 'visitor'));
   }
 
-  /// Record an emergency entry (ambulance, fire, police). Bypasses approval.
   Future<Visitor> emergencyEntry({
     required String flatId,
     required String type,
@@ -126,7 +110,6 @@ class GuardApi {
     return Visitor.fromJson(reqMap(data, field: 'visitor'));
   }
 
-  /// Re-contact the resident for an approval decision.
   Future<void> requestApproval(String visitorId) async {
     await _api.post('/guard/visitors/$visitorId/request-approval');
   }
@@ -146,8 +129,6 @@ class GuardApi {
     );
   }
 
-  // ------------------------------------------------------------ deliveries
-
   Future<PageResult<Delivery>> deliveries({
     int page = 1,
     int limit = 20,
@@ -166,7 +147,6 @@ class GuardApi {
     return PageResult.from(data, _api.lastMeta, Delivery.fromJson);
   }
 
-  /// Register delivery personnel and notify the resident.
   Future<Delivery> registerDelivery({
     required String flatId,
     String? courier,
@@ -197,13 +177,11 @@ class GuardApi {
     await _api.post('/guard/deliveries/$deliveryId/exit');
   }
 
-  /// Accept a parcel at the gate and generate a collection OTP for the resident.
   Future<Map<String, dynamic>> leaveAtGate(String deliveryId) async {
     final data = await _api.post('/guard/deliveries/$deliveryId/leave-at-gate');
     return reqMap(data, field: 'delivery');
   }
 
-  /// Hand a parcel over after the resident presents the OTP.
   Future<void> handOver(String deliveryId, {required String otp}) async {
     await _api.post(
       '/guard/deliveries/$deliveryId/handover',
@@ -211,9 +189,6 @@ class GuardApi {
     );
   }
 
-  // ---------------------------------------------------------- domestic help
-
-  /// Verify a domestic worker by their entry code.
   Future<Map<String, dynamic>> lookupHelper(String code) async {
     final data = await _api.post(
       '/guard/domestic-help/lookup',
@@ -236,7 +211,6 @@ class GuardApi {
     );
   }
 
-  /// Verified domestic workers on today's roster.
   Future<List<ExpectedHelper>> expectedHelpers() async {
     final data = await _api.get('/guard/domestic-help/expected');
     return asMapList(data).map(ExpectedHelper.fromJson).toList(growable: false);
@@ -257,14 +231,11 @@ class GuardApi {
     );
   }
 
-  // ---------------------------------------------------------------- alerts
-
   Future<List<EmergencyAlert>> activeAlerts() async {
     final data = await _api.get('/guard/alerts');
     return asMapList(data).map(EmergencyAlert.fromJson).toList(growable: false);
   }
 
-  /// Raise an emergency alert (fire, medical, security).
   Future<EmergencyAlert> raiseAlert({
     required String type,
     String? location,
@@ -281,7 +252,6 @@ class GuardApi {
     return EmergencyAlert.fromJson(reqMap(data, field: 'alert'));
   }
 
-  /// Acknowledge or resolve an alert.
   Future<void> updateAlert(
     String id, {
     required String status,
@@ -295,8 +265,6 @@ class GuardApi {
       },
     );
   }
-
-  // ------------------------------------------------------------- incidents
 
   Future<Incident> reportIncident({
     required String type,
@@ -315,16 +283,12 @@ class GuardApi {
     return Incident.fromJson(reqMap(data, field: 'incident'));
   }
 
-  // -------------------------------------------------------- emergency contacts
-
   Future<List<EmergencyContact>> emergencyContacts() async {
     final data = await _api.get('/guard/emergency-contacts');
     return asMapList(
       data,
     ).map(EmergencyContact.fromJson).toList(growable: false);
   }
-
-  // ------------------------------------------------------------ lost & found
 
   Future<List<Map<String, dynamic>>> lostAndFound({
     int page = 1,

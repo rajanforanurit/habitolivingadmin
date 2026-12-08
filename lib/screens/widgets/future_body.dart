@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/services/api_client.dart';
@@ -18,12 +18,6 @@ String friendlyError(Object e) {
   return text.replaceFirst(RegExp(r'^[A-Za-z]+Exception:\s*'), '');
 }
 
-/// Loads one value and renders the standard four states: skeleton, content,
-/// empty and error with retry. Pull-to-refresh and [refreshOn] realtime events
-/// reload in place (the old content stays visible while the new loads).
-///
-/// The [builder] must return a scrollable (a `ListView`), so give the parent
-/// `AppScaffold` `fillBody: true`.
 class FutureBody<T> extends StatefulWidget {
   const FutureBody({
     super.key,
@@ -37,9 +31,13 @@ class FutureBody<T> extends StatefulWidget {
   });
 
   final Future<T> Function() load;
-  final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
+  final Widget Function(
+    BuildContext context,
+    T data,
+    Future<void> Function() reload,
+  )
+  builder;
 
-  /// Socket events that trigger a silent reload.
   final List<String> refreshOn;
   final bool Function(T data)? isEmpty;
   final IconData emptyIcon;
@@ -61,7 +59,9 @@ class _FutureBodyState<T> extends State<FutureBody<T>> {
   void initState() {
     super.initState();
     for (final event in widget.refreshOn) {
-      _subs.add(AppServices.instance.socket.on(event, (_) => _reload(silent: true)));
+      _subs.add(
+        AppServices.instance.socket.on(event, (_) => _reload(silent: true)),
+      );
     }
     _reload();
   }
@@ -102,7 +102,8 @@ class _FutureBodyState<T> extends State<FutureBody<T>> {
       return ErrorState(message: _error!, onRetry: _reload);
     }
     final data = _data as T;
-    final empty = widget.isEmpty?.call(data) ??
+    final empty =
+        widget.isEmpty?.call(data) ??
         (data is List && data.isEmpty) ||
             (data is PageResult && data.items.isEmpty);
     if (empty) {
@@ -132,8 +133,6 @@ class _FutureBodyState<T> extends State<FutureBody<T>> {
   }
 }
 
-/// A paged list with load-more on scroll. Re-create it with a new `key` to
-/// restart from page 1 (for a filter change).
 class PagedBody<T> extends StatefulWidget {
   const PagedBody({
     super.key,
@@ -148,7 +147,8 @@ class PagedBody<T> extends StatefulWidget {
   });
 
   final Future<PageResult<T>> Function(int page) fetch;
-  final Widget Function(BuildContext context, T item, VoidCallback reload) itemBuilder;
+  final Widget Function(BuildContext context, T item, VoidCallback reload)
+  itemBuilder;
   final List<String> refreshOn;
   final IconData emptyIcon;
   final String emptyTitle;
@@ -230,13 +230,16 @@ class _PagedBodyState<T> extends State<PagedBody<T>> {
   Widget build(BuildContext context) {
     if (_initial) return const LoadingList();
     if (_items.isEmpty && _error != null) {
-      return ErrorState(message: _error!, onRetry: () {
-        _hasMore = true;
-        _page = 1;
-        _initial = true;
-        setState(() {});
-        _load(reset: true);
-      });
+      return ErrorState(
+        message: _error!,
+        onRetry: () {
+          _hasMore = true;
+          _page = 1;
+          _initial = true;
+          setState(() {});
+          _load(reset: true);
+        },
+      );
     }
     if (_items.isEmpty) {
       return RefreshIndicator(
@@ -271,7 +274,10 @@ class _PagedBodyState<T> extends State<PagedBody<T>> {
             return Padding(
               padding: const EdgeInsets.all(Tokens.space5),
               child: _error != null
-                  ? TextButton(onPressed: _load, child: Text('$_error  ·  Retry'))
+                  ? TextButton(
+                      onPressed: _load,
+                      child: Text('$_error  ·  Retry'),
+                    )
                   : const Center(
                       child: SizedBox(
                         width: 20,
@@ -288,7 +294,6 @@ class _PagedBodyState<T> extends State<PagedBody<T>> {
   }
 }
 
-/// A horizontally scrolling row of filter chips.
 class FilterChips extends StatelessWidget {
   const FilterChips({
     super.key,
@@ -324,7 +329,6 @@ class FilterChips extends StatelessWidget {
   }
 }
 
-/// Bottom-sheet-free text prompt used for reasons and notes.
 Future<String?> promptText(
   BuildContext context, {
   required String title,
@@ -349,7 +353,10 @@ Future<String?> promptText(
           decoration: InputDecoration(labelText: hint, errorText: error),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: destructive ? Tokens.danger : Tokens.accent,
@@ -369,4 +376,3 @@ Future<String?> promptText(
     ),
   );
 }
-

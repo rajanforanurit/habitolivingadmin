@@ -10,33 +10,31 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # --- Backend API integration ---------------------------------------------
   http: ^1.2.2
   flutter_secure_storage: ^9.2.2
   socket_io_client: ^3.1.2
   shared_preferences: ^2.5.0
 
-  # --- UI -------------------------------------------------------------------
-  # Component library: shadcn/ui ported to Flutter.
   shadcn_flutter: ^0.0.55
   intl: ^0.19.0
 
-  # --- Media: camera, image picker, document/file upload --------------------
   image_picker: ^1.1.2
   file_picker: ^10.1.2
 
-  # --- Push notifications (FCM on Android, APNs on iOS via FCM) ------------
   firebase_core: ^3.6.0
   firebase_messaging: ^15.1.3
   flutter_local_notifications: ^18.0.1
 
-  # --- In-app audio calling (WebRTC; signaling goes over the app's socket) --
-  flutter_webrtc: ^0.12.5
+  flutter_webrtc: ^1.7.0
 
-  # --- Ads + alarm audio ----------------------------------------------------
+  # Open downloaded attachments (PDF / Excel) in the phone's viewer app.
+  open_filex: ^4.6.0
+  path_provider: ^2.1.4
+
   google_mobile_ads: ^9.2.0
   audioplayers: ^6.8.1
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

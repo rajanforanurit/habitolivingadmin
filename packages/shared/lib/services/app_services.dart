@@ -16,11 +16,6 @@ import 'auth_service.dart';
 import 'session.dart';
 import 'socket_service.dart';
 
-/// Application-wide services.
-///
-/// One instance per app run, created in `main()` before the widget tree. Screens
-/// read from here instead of constructing their own clients, so there is exactly
-/// one socket, one session and one set of API clients.
 class AppServices {
   AppServices._();
 
@@ -42,10 +37,6 @@ class AppServices {
   late final NotificationsApi notifications = NotificationsApi(api);
   late final PushTokenApi pushTokens = PushTokenApi(api);
 
-  /// Initialises the services that need to run before the first frame.
-  ///
-  /// Kept separate from the constructor so `AppServices.instance` is safe to
-  /// reference from a `late final` field initialiser.
   Future<void> init() async {
     await auth.restoreSession();
     if (auth.status.value == AuthStatus.authenticated) {
@@ -53,28 +44,26 @@ class AppServices {
     }
   }
 
-  /// Wires the session to the socket after a sign-in or society switch.
-  ///
-  /// The socket must re-handshake whenever the access token changes, because
-  /// the backend authenticates at handshake only. A stale socket looks like
-  /// "notifications stopped arriving", which is hard to diagnose later.
   void attachSession() {
     session.update(auth.identity);
+    // Keep the socket's token fresh: the server checks it at every handshake.
+    api.onAccessToken = socket.refreshToken;
+    socket.onAuthError = () async {
+      if (await api.refreshAccessToken()) socket.connect(api.accessToken);
+    };
     socket.connect(api.accessToken);
   }
 
-  /// Drops the session and closes the socket. Used on logout.
   void detachSession() {
     calls.reset();
     session.clear();
+    api.onAccessToken = null;
+    socket.onAuthError = null;
     socket.disconnect();
   }
 
-  /// The current identity, or null when signed out.
   AuthIdentity? get identity => auth.identity;
 
-  /// Runs [body] and reports failures without throwing, for background work
-  /// where a failure should not surface as an unhandled async error.
   Future<void> guard_(Future<void> Function() body, String label) async {
     try {
       await body();

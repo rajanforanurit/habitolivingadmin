@@ -2,13 +2,6 @@ import 'package:flutter/widgets.dart';
 
 import 'tokens.dart';
 
-/// Project text styles that do not fit inside shadcn's fixed `Typography` set.
-///
-/// shadcn's [Typography] is a closed list of roles, so the handful of extra
-/// styles the app needs (figures, captions, section labels, buttons) live here
-/// and are reached through [context.st].
-///
-/// Sizes come from [Tokens]; nothing here should hardcode a size.
 @immutable
 class AppTextStyles {
   const AppTextStyles({
@@ -24,34 +17,24 @@ class AppTextStyles {
     required this.mono,
   });
 
-  /// Big money/metric figure. Used once per screen at most.
   final TextStyle display;
 
-  /// Section title figure, one step down from [display].
   final TextStyle title;
 
-  /// Tabular figure for tables, invoice lines and counters.
   final TextStyle figure;
 
-  /// Same as [figure] but a step larger, for dashboard numbers.
   final TextStyle figureLarge;
 
-  /// Meta text under a title. Faint by default.
   final TextStyle caption;
 
-  /// Form labels and field names.
   final TextStyle label;
 
-  /// Small sentence-case label above a group. Never all-caps.
   final TextStyle sectionLabel;
 
-  /// Button and action labels.
   final TextStyle button;
 
-  /// Navigation labels (bottom nav, rail).
   final TextStyle navLabel;
 
-  /// Tabular figures for ids, phone numbers, plates.
   final TextStyle mono;
 
   static final String _sans = Tokens.fontFamily;
@@ -63,7 +46,6 @@ class AppTextStyles {
     return provided?.styles ?? light();
   }
 
-  /// Light build. Figures use the variable weight range of Plus Jakarta Sans.
   static AppTextStyles light() {
     final sans = TextStyle(fontFamily: _sans, color: Tokens.ink);
     return AppTextStyles(
@@ -123,8 +105,6 @@ class AppTextStyles {
     );
   }
 
-  /// Dark build. Only the ink colours change; metrics stay identical so a theme
-  /// switch does not move anything.
   static AppTextStyles dark() {
     final base = light();
     final ink = Tokens.inkDark;
@@ -143,8 +123,6 @@ class AppTextStyles {
   }
 }
 
-/// Provides [AppTextStyles] to the tree. Mounted once in `app.dart` under the
-/// shadcn theme so every screen can read styles with `context.st`.
 class AppTextStylesScope extends InheritedWidget {
   const AppTextStylesScope({
     super.key,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -11,11 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Staff: the people the society employs or contracts.
-///
-/// Separate from guards (they have their own gate screens) and from residents
-/// (they don't live here). This is the list a manager opens when someone calls
-/// in sick.
 class StaffScreen extends StatefulWidget {
   const StaffScreen({super.key});
 

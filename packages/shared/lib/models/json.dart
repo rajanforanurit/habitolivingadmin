@@ -1,13 +1,5 @@
-/// Shared helpers for reading JSON from the backend.
-///
-/// The backend is written in TypeScript with Zod schemas, so most payloads are
-/// strict. These helpers keep the parsing honest: a missing required field
-/// throws a descriptive error instead of silently becoming null, while optional
-/// fields degrade to a default. Where the backend is genuinely loose (records,
-/// dynamic maps), [asMap] / [asList] return empty containers.
 library;
 
-/// Thrown when a payload does not match what the app expects.
 class ModelParseException implements Exception {
   ModelParseException(this.field, this.reason, [this.cause]);
 
@@ -125,7 +117,6 @@ List<Map<String, dynamic>> asMapList(dynamic v, {String field = 'value'}) {
   return const <Map<String, dynamic>>[];
 }
 
-/// A nested object that must exist.
 Map<String, dynamic> reqMap(dynamic v, {required String field}) {
   final m = asMapOrNull(v);
   if (m == null) _fail(field, 'expected an object, got ${v.runtimeType}');
@@ -138,10 +129,6 @@ String reqString(dynamic v, {required String field}) {
   return s;
 }
 
-/// Reads a value that may be present under more than one key.
-///
-/// The backend occasionally nests an entity as `{userId: "...", user: {...}}`.
-/// This keeps call sites readable instead of scattering `??` chains.
 T pick<T>(
   Map<String, dynamic> json,
   List<String> keys,
@@ -185,8 +172,6 @@ bool pickBool(
   return pick(json, keys, (v) => asBool(v, fallback: fallback));
 }
 
-/// A paginated payload. The backend returns
-/// `{ success, data: [...], meta: { page, limit, total, totalPages } }`.
 class PageResult<T> {
   const PageResult({
     required this.items,
@@ -204,7 +189,6 @@ class PageResult<T> {
 
   bool get hasMore => page < totalPages;
 
-  /// The next page number, or null when there is nothing more to load.
   int? get nextPage => hasMore ? page + 1 : null;
 
   factory PageResult.from(
@@ -225,7 +209,6 @@ class PageResult<T> {
   static PageResult<T> empty<T>() => PageResult<T>(items: const []);
 }
 
-/// Converts a status-ish string to a readable label.
 String humanize(String value) {
   if (value.isEmpty) return '';
   final words = value
@@ -239,27 +222,19 @@ String humanize(String value) {
       .join(' ');
 }
 
-/// Builds a display name from a first/last pair when the backend has no single
-/// name field.
 String joinName(String? first, String? last) {
   final parts = [first, last].where((p) => p != null && p.trim().isNotEmpty);
   return parts.join(' ').trim();
 }
 
-/// Reads a key from a value that may be null or not a map.
-///
-/// Use this for optional nested objects (`address`, `actor`, `role`) so call
-/// sites stay readable: `at(json['address'], 'city')`.
 dynamic at(dynamic map, String key) {
   if (map is Map) return map[key];
   return null;
 }
 
-/// Reads a nested map that may be absent.
 Map<String, dynamic> sub(dynamic map) =>
     asMapOrNull(map) ?? const <String, dynamic>{};
 
-/// Reads a numeric value that may be absent.
 double? asDoubleOrNull(dynamic v, {String field = 'value'}) {
   if (v == null) return null;
   if (v is double) return v;

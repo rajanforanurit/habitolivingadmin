@@ -4,11 +4,6 @@ import '../../models/json.dart';
 import '../../models/ops.dart';
 import '../api_client.dart';
 
-/// Society-operations API: helpdesk, platform monitoring, emergency alarm
-/// management, community moderation reads, property info and in-app calls.
-///
-/// Every call is scoped to the signed-in admin's society by the backend; the
-/// client never sends a society id.
 class SocietyOpsApi {
   SocietyOpsApi(this._api);
   final ApiClient _api;
@@ -18,16 +13,10 @@ class SocietyOpsApi {
     'limit': '$limit',
   };
 
-  // ------------------------------------------------------- property info
-
-  /// Floor plan, property details and hospitals. Read-only for society
-  /// admins; the Super Admin owns them.
   Future<SocietyInfo> societyInfo() async {
     final data = await _api.get('/admin/society');
     return SocietyInfo.fromJson(reqMap(data, field: 'society'));
   }
-
-  // ------------------------------------------------------------ helpdesk
 
   Future<PageResult<HelpdeskContact>> helpdesk({
     int page = 1,
@@ -134,8 +123,6 @@ class SocietyOpsApi {
     };
   }
 
-  // ------------------------------------------------------ platform monitor
-
   Future<AuthSummary> platformSummary({int days = 7}) async {
     final data = await _api.get(
       '/admin/platform/summary',
@@ -168,8 +155,6 @@ class SocietyOpsApi {
     return PageResult.from(data, _api.lastMeta, AuthEvent.fromJson);
   }
 
-  // ---------------------------------------------------------- emergency
-
   Future<PageResult<EmergencyAlarm>> alarms({
     int page = 1,
     int limit = 20,
@@ -185,7 +170,6 @@ class SocietyOpsApi {
     return PageResult.from(data, _api.lastMeta, EmergencyAlarm.fromJson);
   }
 
-  /// [status] is `ACKNOWLEDGED`, `RESOLVED` or `FALSE_ALARM`.
   Future<void> updateAlarm(String id, {required String status, String? note}) async {
     await _api.patch(
       '/admin/security/alerts/$id',
@@ -250,10 +234,6 @@ class SocietyOpsApi {
     await _api.delete('/admin/security/contacts/$id');
   }
 
-  // -------------------------------------------------- community moderation
-
-  /// Posts in a status, with the author's mobile. Use [moderationQueue] for
-  /// approve / reject: those actions need the approval-request id.
   Future<PageResult<ModerationPost>> posts({
     int page = 1,
     int limit = 20,
@@ -273,8 +253,6 @@ class SocietyOpsApi {
     final data = await _api.get('/admin/community-posts/$id');
     return ModerationPost.fromJson(reqMap(data, field: 'post'));
   }
-
-  // ---------------------------------------------------------------- calls
 
   Future<IceConfig> iceServers() async {
     final data = await _api.get('/calls/ice-servers');
@@ -306,6 +284,32 @@ class SocietyOpsApi {
   Future<CallRecord> callStatus(String id) async {
     final data = await _api.get('/calls/$id');
     return CallRecord.fromJson(reqMap(data, field: 'call'));
+  }
+
+  /// My ringing or ongoing call, or null.
+  Future<ActiveCall?> activeCall() async {
+    final data = await _api.get('/calls/active');
+    final map = asMapOrNull(data);
+    if (map == null || map.isEmpty) return null;
+    return ActiveCall.fromJson(map);
+  }
+
+  /// Sends offer / answer / ICE candidates through the API (stored on the call
+  /// and pushed to the other phone), so they arrive even without a socket.
+  Future<void> sendCallSignals(
+    String id,
+    List<Map<String, dynamic>> signals,
+  ) async {
+    await _api.post('/calls/$id/signals', body: {'signals': signals});
+  }
+
+  /// Call status plus the other person's signals after [after].
+  Future<CallSignalBatch> callSignals(String id, {int after = 0}) async {
+    final data = await _api.get(
+      '/calls/$id/signals',
+      query: {'after': '$after'},
+    );
+    return CallSignalBatch.fromJson(reqMap(data, field: 'signals'));
   }
 
   Future<void> acceptCall(String id) async => _api.post('/calls/$id/accept');

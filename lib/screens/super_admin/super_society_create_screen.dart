@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
@@ -9,16 +9,12 @@ import '../widgets/future_body.dart';
 import '../widgets/property_info_form.dart';
 import '../widgets/validators.dart';
 
-/// Onboard a society: its details, the society admin's sign-in credentials,
-/// the property type and layout (towers and their flats, or houses) and hospitals.
-///
-/// The Super Admin owns the property and hospital data. Once saved, the
-/// society admin can read it but not change or delete it.
 class SuperSocietyCreateScreen extends StatefulWidget {
   const SuperSocietyCreateScreen({super.key});
 
   @override
-  State<SuperSocietyCreateScreen> createState() => _SuperSocietyCreateScreenState();
+  State<SuperSocietyCreateScreen> createState() =>
+      _SuperSocietyCreateScreenState();
 }
 
 class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
@@ -40,7 +36,16 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _city, _state, _address, _adminName, _adminMobile, _adminEmail, _adminPassword]) {
+    for (final c in [
+      _name,
+      _city,
+      _state,
+      _address,
+      _adminName,
+      _adminMobile,
+      _adminEmail,
+      _adminPassword,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -53,7 +58,9 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
     final editor = _property.currentState;
     final propertyProblem = editor?.validate();
     if (editor == null || propertyProblem != null) {
-      setState(() => _error = propertyProblem ?? 'Configure the property first.');
+      setState(
+        () => _error = propertyProblem ?? 'Configure the property first.',
+      );
       return;
     }
     setState(() {
@@ -69,13 +76,18 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
         address: _address.text.trim().isEmpty ? null : _address.text.trim(),
         adminName: _adminName.text.trim(),
         adminMobile: _adminMobile.text.trim(),
-        adminEmail: _adminEmail.text.trim().isEmpty ? null : _adminEmail.text.trim(),
+        adminEmail: _adminEmail.text.trim().isEmpty
+            ? null
+            : _adminEmail.text.trim(),
         adminPassword: _adminPassword.text,
         propertyDetails: editor.details,
         hospitals: editor.hospitals,
       );
       if (!mounted) return;
-      showMessage(context, 'Society created. The administrator can sign in now.');
+      showMessage(
+        context,
+        'Society created. The administrator can sign in now.',
+      );
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
@@ -95,15 +107,21 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
         child: Padding(
           padding: const EdgeInsets.all(Tokens.space5),
           child: FilledButton(
-            // Stays disabled until every tower (or the house block) is fully configured.
-            onPressed: (_busy || !(_property.currentState?.isLayoutComplete ?? false)) ? null : _submit,
+            onPressed:
+                (_busy || !(_property.currentState?.isLayoutComplete ?? false))
+                ? null
+                : _submit,
             style: FilledButton.styleFrom(
               backgroundColor: Tokens.accent,
               foregroundColor: Tokens.accentOn,
               minimumSize: const Size.fromHeight(48),
             ),
             child: _busy
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Text('Create society'),
           ),
         ),
@@ -115,32 +133,69 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
           children: [
             const SectionLabel('Society'),
             const SizedBox(height: Tokens.space2),
-            TextFormField(controller: _name, validator: _required, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Society name')),
+            TextFormField(
+              controller: _name,
+              validator: _required,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Society name'),
+            ),
             _gap(),
             Row(
               children: [
-                Expanded(child: TextFormField(controller: _city, validator: _required, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'City'))),
+                Expanded(
+                  child: TextFormField(
+                    controller: _city,
+                    validator: _required,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(labelText: 'City'),
+                  ),
+                ),
                 const SizedBox(width: Tokens.space3),
-                Expanded(child: TextFormField(controller: _state, validator: _required, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'State'))),
+                Expanded(
+                  child: TextFormField(
+                    controller: _state,
+                    validator: _required,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(labelText: 'State'),
+                  ),
+                ),
               ],
             ),
             _gap(),
-            TextFormField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'Address (optional)')),
+            TextFormField(
+              controller: _address,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                labelText: 'Address (optional)',
+              ),
+            ),
             const SizedBox(height: Tokens.space6),
             const SectionLabel('Society administrator'),
             const SizedBox(height: Tokens.space2),
             Text(
               'These are the credentials the administrator signs in with. They can create guards, other administrators and helpdesk contacts afterwards.',
-              style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted, height: 1.4),
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeSm,
+                color: Tokens.inkMuted,
+                height: 1.4,
+              ),
             ),
             _gap(),
-            TextFormField(controller: _adminName, validator: _required, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Full name')),
+            TextFormField(
+              controller: _adminName,
+              validator: _required,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Full name'),
+            ),
             _gap(),
             TextFormField(
               controller: _adminMobile,
               keyboardType: TextInputType.phone,
               validator: Validators.mobile,
-              decoration: const InputDecoration(labelText: 'Mobile number (login)'),
+              decoration: const InputDecoration(
+                labelText: 'Mobile number (login)',
+              ),
             ),
             _gap(),
             TextFormField(
@@ -156,10 +211,14 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
               validator: Validators.password,
               decoration: InputDecoration(
                 labelText: 'Initial password',
-                helperText: 'Share it securely. The administrator can change it after signing in.',
+                helperText:
+                    'Share it securely. The administrator can change it after signing in.',
                 suffixIcon: IconButton(
-                  icon: Icon(_showPassword ? Icons.visibility_off : Icons.visibility),
-                  onPressed: () => setState(() => _showPassword = !_showPassword),
+                  icon: Icon(
+                    _showPassword ? Icons.visibility_off : Icons.visibility,
+                  ),
+                  onPressed: () =>
+                      setState(() => _showPassword = !_showPassword),
                 ),
               ),
             ),
@@ -172,13 +231,25 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
             if (!(_property.currentState?.isLayoutComplete ?? false)) ...[
               const SizedBox(height: Tokens.space3),
               Text(
-                _property.currentState?.validate() ?? 'Choose a property type and configure it to continue.',
-                style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.warning),
+                _property.currentState?.validate() ??
+                    'Choose a property type and configure it to continue.',
+                style: TextStyle(
+                  fontFamily: Tokens.fontFamily,
+                  fontSize: Tokens.typeSm,
+                  color: Tokens.warning,
+                ),
               ),
             ],
             if (_error != null) ...[
               const SizedBox(height: Tokens.space4),
-              Text(_error!, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.danger)),
+              Text(
+                _error!,
+                style: TextStyle(
+                  fontFamily: Tokens.fontFamily,
+                  fontSize: Tokens.typeSm,
+                  color: Tokens.danger,
+                ),
+              ),
             ],
             const SizedBox(height: Tokens.space6),
           ],

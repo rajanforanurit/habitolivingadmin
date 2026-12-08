@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -9,9 +9,6 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import '../widgets/future_body.dart';
 
-/// The gates guards are assigned to. Gates are an operating detail the society
-/// admin manages; the building itself (towers, floors, flats) is configured by
-/// the platform team and is read-only here.
 class GatesScreen extends StatefulWidget {
   const GatesScreen({super.key});
 
@@ -46,7 +43,10 @@ class _GatesScreenState extends State<GatesScreen> {
                 controller: name,
                 autofocus: true,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Name', hintText: 'Main gate'),
+                decoration: const InputDecoration(
+                  labelText: 'Name',
+                  hintText: 'Main gate',
+                ),
               ),
               const SizedBox(height: Tokens.space4),
               Wrap(
@@ -65,7 +65,10 @@ class _GatesScreenState extends State<GatesScreen> {
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Tokens.accent),
               onPressed: () {
@@ -85,7 +88,10 @@ class _GatesScreenState extends State<GatesScreen> {
     name.dispose();
     if (result == null) return;
     try {
-      await AppServices.instance.admin.createGate(name: result.$1, type: result.$2);
+      await AppServices.instance.admin.createGate(
+        name: result.$1,
+        type: result.$2,
+      );
       if (!mounted) return;
       showMessage(context, 'Gate added.');
       setState(() => _revision++);
@@ -98,7 +104,8 @@ class _GatesScreenState extends State<GatesScreen> {
     final ok = await confirmDialog(
       context,
       title: 'Delete ${gate.name}?',
-      message: 'Guards assigned to this gate keep working; only the gate record goes.',
+      message:
+          'Guards assigned to this gate keep working; only the gate record goes.',
       confirmLabel: 'Delete',
       destructive: true,
     );
@@ -131,7 +138,8 @@ class _GatesScreenState extends State<GatesScreen> {
         load: AppServices.instance.admin.gates,
         emptyIcon: Icons2.gate,
         emptyTitle: 'No gates yet',
-        emptyMessage: 'Add the gates of your society so guards can be assigned to them.',
+        emptyMessage:
+            'Add the gates of your society so guards can be assigned to them.',
         builder: (context, gates, reload) => ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: Tokens.space9),
@@ -145,7 +153,11 @@ class _GatesScreenState extends State<GatesScreen> {
               showChevron: false,
               trailing: IconButton(
                 tooltip: 'Delete',
-                icon: AppIcon(Icons2.delete, size: IconSize.row, color: Tokens.inkFaint),
+                icon: AppIcon(
+                  Icons2.delete,
+                  size: IconSize.row,
+                  color: Tokens.inkFaint,
+                ),
                 onPressed: () => _delete(gates[i]),
               ),
             ),

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/admin.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
@@ -13,13 +13,11 @@ import '../widgets/future_body.dart';
 import 'super_society_create_screen.dart';
 import 'super_society_detail_screen.dart';
 
-/// A society is either Active or Inactive. Anything that is not ACTIVE (including
-/// records left over from the old registration workflow) is shown as Inactive.
-String societyStatusLabel(String raw) => raw == 'ACTIVE' ? 'Active' : 'Inactive';
+String societyStatusLabel(String raw) =>
+    raw == 'ACTIVE' ? 'Active' : 'Inactive';
 
 Tone societyTone(String raw) => raw == 'ACTIVE' ? Tone.positive : Tone.neutral;
 
-/// Every society on the platform, filterable by All / Active / Inactive.
 class SuperSocietiesTab extends StatefulWidget {
   const SuperSocietiesTab({super.key});
 
@@ -107,7 +105,9 @@ class _SuperSocietiesTabState extends State<SuperSocietiesTab> {
         itemBuilder: (context, s, reload) => Panel(
           onTap: () async {
             await Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => SuperSocietyDetailScreen(societyId: s.id)),
+              MaterialPageRoute(
+                builder: (_) => SuperSocietyDetailScreen(societyId: s.id),
+              ),
             );
             reload();
           },
@@ -119,7 +119,12 @@ class _SuperSocietiesTabState extends State<SuperSocietiesTab> {
                   children: [
                     Text(
                       s.name,
-                      style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeMd, fontWeight: FontWeight.w600, color: Tokens.ink),
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        fontSize: Tokens.typeMd,
+                        fontWeight: FontWeight.w600,
+                        color: Tokens.ink,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -128,13 +133,20 @@ class _SuperSocietiesTabState extends State<SuperSocietiesTab> {
                         if (s.city != null) s.city!,
                         if (s.adminName != null) s.adminName!,
                       ].join(' · '),
-                      style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted),
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        fontSize: Tokens.typeSm,
+                        color: Tokens.inkMuted,
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: Tokens.space3),
-              StatusBadge(label: societyStatusLabel(s.rawStatus), tone: societyTone(s.rawStatus)),
+              StatusBadge(
+                label: societyStatusLabel(s.rawStatus),
+                tone: societyTone(s.rawStatus),
+              ),
             ],
           ),
         ),

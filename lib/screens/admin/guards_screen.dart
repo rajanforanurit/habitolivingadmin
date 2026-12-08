@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -10,11 +10,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Guards posted at the society's gates.
-///
-/// A guard account is created here with a mobile and gate assignment; the
-/// guard signs in with that mobile and a password you set. Deactivating
-/// revokes their sessions immediately and unassigns the gate.
 class GuardsScreen extends StatefulWidget {
   const GuardsScreen({super.key});
 
@@ -114,97 +109,95 @@ class _Card extends StatelessWidget {
         }
       },
       child: Container(
-      padding: EdgeInsets.all(Tokens.space3),
-      decoration: BoxDecoration(
-        color: Tokens.surface,
-        borderRadius: BorderRadius.circular(Tokens.radiusMd),
-        border: Border.all(color: Tokens.line),
-      ),
-      child: Row(
-        children: [
-          InitialsAvatar(name: guard.name, size: 44),
-          SizedBox(width: Tokens.space3),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  guard.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: Tokens.fontFamily,
-                    fontSize: Tokens.typeSm,
-                    fontWeight: FontWeight.w600,
-                    color: Tokens.ink,
+        padding: EdgeInsets.all(Tokens.space3),
+        decoration: BoxDecoration(
+          color: Tokens.surface,
+          borderRadius: BorderRadius.circular(Tokens.radiusMd),
+          border: Border.all(color: Tokens.line),
+        ),
+        child: Row(
+          children: [
+            InitialsAvatar(name: guard.name, size: 44),
+            SizedBox(width: Tokens.space3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    guard.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeSm,
+                      fontWeight: FontWeight.w600,
+                      color: Tokens.ink,
+                    ),
                   ),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  [
-                    if (guard.phone != null) guard.phone!,
-                    if (guard.gate != null) guard.gate!,
-                    if (guard.shift != null) guard.shift!,
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: Tokens.fontFamily,
-                    fontSize: Tokens.typeXs,
-                    color: Tokens.inkMuted,
+                  SizedBox(height: 2),
+                  Text(
+                    [
+                      if (guard.phone != null) guard.phone!,
+                      if (guard.gate != null) guard.gate!,
+                      if (guard.shift != null) guard.shift!,
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeXs,
+                      color: Tokens.inkMuted,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          if (guard.onDuty)
-            Padding(
-              padding: EdgeInsets.only(right: Tokens.space2),
-              child: MetaTag('On duty'),
-            ),
-          IconButton(
-            tooltip: inactive ? 'Remove' : 'Deactivate',
-            icon: AppIcon(
-              Icons2.delete,
-              size: IconSize.row,
-              color: Tokens.inkFaint,
-            ),
-            onPressed: () async {
-              final ok = await confirmDialog(
-                context,
-                title: inactive
-                    ? 'Remove ${guard.name}?'
-                    : 'Deactivate ${guard.name}?',
-                message: inactive
-                    ? 'They are already inactive. Removing deletes their gate assignment.'
-                    : 'Their sessions are revoked immediately and the gate assignment is cleared.',
-                confirmLabel: inactive ? 'Remove' : 'Deactivate',
-                destructive: true,
-              );
-              if (!ok || !context.mounted) return;
-              try {
-                await AppServices.instance.admin.deactivateGuard(guard.id);
-                onChanged();
-                if (context.mounted) {
-                  showMessage(
-                    context,
-                    inactive ? 'Guard removed.' : 'Guard deactivated.',
-                  );
+            if (guard.onDuty)
+              Padding(
+                padding: EdgeInsets.only(right: Tokens.space2),
+                child: MetaTag('On duty'),
+              ),
+            IconButton(
+              tooltip: inactive ? 'Remove' : 'Deactivate',
+              icon: AppIcon(
+                Icons2.delete,
+                size: IconSize.row,
+                color: Tokens.inkFaint,
+              ),
+              onPressed: () async {
+                final ok = await confirmDialog(
+                  context,
+                  title: inactive
+                      ? 'Remove ${guard.name}?'
+                      : 'Deactivate ${guard.name}?',
+                  message: inactive
+                      ? 'They are already inactive. Removing deletes their gate assignment.'
+                      : 'Their sessions are revoked immediately and the gate assignment is cleared.',
+                  confirmLabel: inactive ? 'Remove' : 'Deactivate',
+                  destructive: true,
+                );
+                if (!ok || !context.mounted) return;
+                try {
+                  await AppServices.instance.admin.deactivateGuard(guard.id);
+                  onChanged();
+                  if (context.mounted) {
+                    showMessage(
+                      context,
+                      inactive ? 'Guard removed.' : 'Guard deactivated.',
+                    );
+                  }
+                } catch (e) {
+                  if (context.mounted) showMessage(context, '$e', error: true);
                 }
-              } catch (e) {
-                if (context.mounted) showMessage(context, '$e', error: true);
-              }
-            },
-          ),
-        ],
+              },
+            ),
+          ],
+        ),
       ),
-    ),
     );
   }
 }
 
-/// Edit a guard's name and mobile. The mobile is their sign-in, so the backend
-/// rejects a number another account already uses.
 class _EditGuardDialog extends StatefulWidget {
   const _EditGuardDialog({required this.guard});
   final Guard guard;
@@ -354,7 +347,10 @@ class _GuardCreateScreenState extends State<GuardCreateScreen> {
         shift: _shift,
       );
       if (!mounted) return;
-      showMessage(context, 'Guard registered. Share the mobile number and password with them.');
+      showMessage(
+        context,
+        'Guard registered. Share the mobile number and password with them.',
+      );
       Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
@@ -413,14 +409,17 @@ class _GuardCreateScreenState extends State<GuardCreateScreen> {
                 validator: (v) {
                   final p = v ?? '';
                   if (p.length < 8) return 'At least 8 characters';
-                  if (!RegExp(r'[a-z]').hasMatch(p)) return 'Add a lowercase letter';
-                  if (!RegExp(r'[A-Z]').hasMatch(p)) return 'Add an uppercase letter';
+                  if (!RegExp(r'[a-z]').hasMatch(p))
+                    return 'Add a lowercase letter';
+                  if (!RegExp(r'[A-Z]').hasMatch(p))
+                    return 'Add an uppercase letter';
                   if (!RegExp(r'\d').hasMatch(p)) return 'Add a digit';
                   return null;
                 },
                 decoration: InputDecoration(
                   labelText: 'Password',
-                  helperText: '8+ characters with upper, lower case and a digit',
+                  helperText:
+                      '8+ characters with upper, lower case and a digit',
                   suffixIcon: IconButton(
                     tooltip: _showPassword ? 'Hide password' : 'Show password',
                     icon: Icon(

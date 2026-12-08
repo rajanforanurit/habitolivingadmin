@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
@@ -8,16 +8,9 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import '../app.dart';
 
-/// Change password.
-///
-/// The backend verifies the current password before setting a new one, so the
-/// app asks for it too — an unlocked phone is not proof of identity.
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key, this.forced = false});
 
-  /// True when the backend requires a new password before anything else (a
-  /// temporary or admin-issued password). The screen cannot be dismissed, and
-  /// the user signs in again with the new password afterwards.
   final bool forced;
 
   @override
@@ -56,9 +49,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       );
       if (!mounted) return;
       if (widget.forced) {
-        // The backend revokes every session on a password change, so the
-        // sign-in screen is the honest next step.
-        showMessage(context, 'Password changed. Sign in with your new password.');
+        showMessage(
+          context,
+          'Password changed. Sign in with your new password.',
+        );
         await AppServices.instance.auth.logout();
         return;
       }
@@ -78,101 +72,104 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return PopScope(
       canPop: !widget.forced,
       child: AppScaffold(
-      title: widget.forced ? 'Set a new password' : 'Change password',
-      subtitle: widget.forced
-          ? 'You must replace your temporary password to continue'
-          : null,
-      showBack: !widget.forced,
-      body: ListView(
-        padding: const EdgeInsets.only(
-          left: Tokens.gutter,
-          right: Tokens.gutter,
-          bottom: kScreenBottomPadding,
-        ),
-        children: [
-          if (_error != null) ...[
-            ErrorState(message: _error!, compact: true),
-            const SizedBox(height: Tokens.space3),
-          ],
-          Form(
-            key: _form,
-            child: Column(
-              children: [
-                TextFormField(
-                  controller: _current,
-                  obscureText: !_showCurrent,
-                  autofillHints: const [AutofillHints.password],
-                  decoration: InputDecoration(
-                    labelText: 'Current password',
-                    suffixIcon: IconButton(
-                      icon: AppIcon(
-                        _showCurrent ? Icons2.visibilityOff : Icons2.visibility,
-                      ),
-                      onPressed: () =>
-                          setState(() => _showCurrent = !_showCurrent),
-                    ),
-                  ),
-                  validator: (v) => (v == null || v.isEmpty)
-                      ? 'Enter your current password'
-                      : null,
-                ),
-                const SizedBox(height: Tokens.space3),
-                TextFormField(
-                  controller: _next,
-                  obscureText: !_showNext,
-                  autofillHints: const [AutofillHints.newPassword],
-                  decoration: InputDecoration(
-                    labelText: 'New password',
-                    helperText: '8+ characters with upper and lower case letters and a digit',
-                    suffixIcon: IconButton(
-                      icon: AppIcon(
-                        _showNext ? Icons2.visibilityOff : Icons2.visibility,
-                      ),
-                      onPressed: () => setState(() => _showNext = !_showNext),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.length < 8) {
-                      return 'Use at least 8 characters';
-                    }
-                    if (!RegExp(r'[a-z]').hasMatch(v) ||
-                        !RegExp(r'[A-Z]').hasMatch(v) ||
-                        !RegExp(r'\d').hasMatch(v)) {
-                      return 'Add upper and lower case letters and a digit';
-                    }
-                    if (v == _current.text) {
-                      return 'Choose a different password';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: Tokens.space3),
-                TextFormField(
-                  controller: _confirm,
-                  obscureText: !_showNext,
-                  decoration: const InputDecoration(
-                    labelText: 'Confirm new password',
-                  ),
-                  validator: (v) =>
-                      v != _next.text ? 'Passwords do not match' : null,
-                ),
-              ],
-            ),
+        title: widget.forced ? 'Set a new password' : 'Change password',
+        subtitle: widget.forced
+            ? 'You must replace your temporary password to continue'
+            : null,
+        showBack: !widget.forced,
+        body: ListView(
+          padding: const EdgeInsets.only(
+            left: Tokens.gutter,
+            right: Tokens.gutter,
+            bottom: kScreenBottomPadding,
           ),
-          const SizedBox(height: Tokens.space5),
-          SizedBox(
-            height: 48,
-            child: FilledButton(
-              onPressed: _busy ? null : _submit,
-              style: FilledButton.styleFrom(
-                backgroundColor: Tokens.accent,
-                foregroundColor: Tokens.accentOn,
+          children: [
+            if (_error != null) ...[
+              ErrorState(message: _error!, compact: true),
+              const SizedBox(height: Tokens.space3),
+            ],
+            Form(
+              key: _form,
+              child: Column(
+                children: [
+                  TextFormField(
+                    controller: _current,
+                    obscureText: !_showCurrent,
+                    autofillHints: const [AutofillHints.password],
+                    decoration: InputDecoration(
+                      labelText: 'Current password',
+                      suffixIcon: IconButton(
+                        icon: AppIcon(
+                          _showCurrent
+                              ? Icons2.visibilityOff
+                              : Icons2.visibility,
+                        ),
+                        onPressed: () =>
+                            setState(() => _showCurrent = !_showCurrent),
+                      ),
+                    ),
+                    validator: (v) => (v == null || v.isEmpty)
+                        ? 'Enter your current password'
+                        : null,
+                  ),
+                  const SizedBox(height: Tokens.space3),
+                  TextFormField(
+                    controller: _next,
+                    obscureText: !_showNext,
+                    autofillHints: const [AutofillHints.newPassword],
+                    decoration: InputDecoration(
+                      labelText: 'New password',
+                      helperText:
+                          '8+ characters with upper and lower case letters and a digit',
+                      suffixIcon: IconButton(
+                        icon: AppIcon(
+                          _showNext ? Icons2.visibilityOff : Icons2.visibility,
+                        ),
+                        onPressed: () => setState(() => _showNext = !_showNext),
+                      ),
+                    ),
+                    validator: (v) {
+                      if (v == null || v.length < 8) {
+                        return 'Use at least 8 characters';
+                      }
+                      if (!RegExp(r'[a-z]').hasMatch(v) ||
+                          !RegExp(r'[A-Z]').hasMatch(v) ||
+                          !RegExp(r'\d').hasMatch(v)) {
+                        return 'Add upper and lower case letters and a digit';
+                      }
+                      if (v == _current.text) {
+                        return 'Choose a different password';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: Tokens.space3),
+                  TextFormField(
+                    controller: _confirm,
+                    obscureText: !_showNext,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm new password',
+                    ),
+                    validator: (v) =>
+                        v != _next.text ? 'Passwords do not match' : null,
+                  ),
+                ],
               ),
-              child: Text(_busy ? 'Saving…' : 'Change password'),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(height: Tokens.space5),
+            SizedBox(
+              height: 48,
+              child: FilledButton(
+                onPressed: _busy ? null : _submit,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Tokens.accent,
+                  foregroundColor: Tokens.accentOn,
+                ),
+                child: Text(_busy ? 'Saving…' : 'Change password'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

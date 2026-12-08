@@ -1,10 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens.dart';
 
-/// The tone of a status. Five tones, each with a background and a foreground
-/// that pass contrast. Nothing else is allowed: no gradients, no glow, no
-/// left-stripe accent.
 enum Tone { neutral, info, positive, warning, danger, accent }
 
 extension ToneColors on Tone {
@@ -31,10 +28,6 @@ extension ToneColors on Tone {
   }
 }
 
-/// A status pill: small, one line, one colour pair.
-///
-/// Used for every backend status value. The label is derived here so the whole
-/// app spells "UNDER_REVIEW" as "Under review" in one place.
 class StatusBadge extends StatelessWidget {
   const StatusBadge({
     super.key,
@@ -46,15 +39,8 @@ class StatusBadge extends StatelessWidget {
   final String label;
   final Tone tone;
 
-  /// Draw a small dot before the label. Use for live state (arrived, active),
-  /// not for every badge.
   final bool dot;
 
-  /// Builds the right badge for a backend status string.
-  ///
-  /// `contextual` picks the tone: the same word can be good in one domain and
-  /// bad in another (REJECTED for a complaint is bad, for a request it is
-  /// neutral), so the mapping is explicit rather than guessed.
   factory StatusBadge.forStatus(
     String status, {
     Key? key,
@@ -106,8 +92,6 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-/// Which domain a status belongs to. Some words mean different things in
-/// different domains, so the mapping is explicit.
 enum StatusDomain {
   generic,
   approval,
@@ -132,16 +116,10 @@ enum StatusDomain {
   notice,
 }
 
-/// Maps a backend status enum to a human label and a tone.
-///
-/// Every enum in `backend/src/common/constants/enums.ts` is covered. Unknown
-/// values fall back to a neutral badge showing the value with underscores
-/// replaced by spaces, so a new backend status never breaks the UI.
 class StatusTone {
   StatusTone._();
 
   static const Map<String, (String, Tone)> _generic = {
-    // positive
     'ACTIVE': ('Active', Tone.positive),
     'APPROVED': ('Approved', Tone.positive),
     'PUBLISHED': ('Published', Tone.positive),
@@ -160,7 +138,6 @@ class StatusTone {
     'AVAILABLE': ('Available', Tone.positive),
     'IN_STOCK': ('In stock', Tone.positive),
     'CLOSED_WON': ('Closed', Tone.positive),
-    // pending / in flight
     'PENDING': ('Pending', Tone.warning),
     'PENDING_APPROVAL': ('Awaiting approval', Tone.warning),
     'PENDING_VERIFICATION': ('Awaiting verification', Tone.warning),
@@ -188,7 +165,6 @@ class StatusTone {
     'HALF_DAY': ('Half day', Tone.info),
     'LEAVE': ('On leave', Tone.neutral),
     'NO_SHOW': ('No show', Tone.danger),
-    // negative
     'INACTIVE': ('Inactive', Tone.neutral),
     'REJECTED': ('Rejected', Tone.danger),
     'SUSPENDED': ('Suspended', Tone.danger),
@@ -209,7 +185,6 @@ class StatusTone {
     'ABSENT': ('Absent', Tone.danger),
     'CLOSED': ('Closed', Tone.neutral),
     'DISABLED': ('Disabled', Tone.neutral),
-    // contextual fallbacks (used when no domain override exists)
     'OCCUPIED': ('Occupied', Tone.info),
     'VACANT': ('Vacant', Tone.neutral),
     'ALLOCATED': ('Allocated', Tone.info),
@@ -262,7 +237,6 @@ class StatusTone {
     },
   };
 
-  /// Returns `(label, tone)` for a backend status value.
   static (String, Tone) resolve(String status, {StatusDomain? domain}) {
     if (status.trim().isEmpty) return ('Unknown', Tone.neutral);
 
@@ -276,7 +250,6 @@ class StatusTone {
     final base = _generic[key];
     if (base != null) return base;
 
-    // Unknown value: show it readably rather than hiding it.
     final readable = key
         .toLowerCase()
         .split('_')
@@ -286,10 +259,6 @@ class StatusTone {
   }
 }
 
-/// A neutral tag for enum values that are not statuses (categories, types).
-///
-/// Same visual weight as a badge but never coloured: categories are labels, not
-/// states, and colouring them would compete with real statuses.
 class MetaTag extends StatelessWidget {
   const MetaTag(this.label, {super.key});
 

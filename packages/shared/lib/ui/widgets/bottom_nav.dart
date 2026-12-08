@@ -1,9 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
 import '../tokens.dart';
 
-/// A navigation destination for [RoleShell].
 class NavDestination {
   const NavDestination({
     required this.icon,
@@ -16,16 +15,6 @@ class NavDestination {
   final String label;
 }
 
-/// The bottom navigation bar used by every role shell.
-///
-/// Design notes:
-/// - Five destinations maximum. A sixth item would make the targets narrower
-///   than the 44pt minimum, so the app adds a "More" tab instead.
-/// - The active item is a filled icon in the accent colour with a small dot
-///   underneath; inactive items are outline icons in muted ink. Colour is not
-///   the only signal, which keeps the bar readable for colour-blind users.
-/// - The bar sits on the surface colour with a hairline above it, not a drop
-///   shadow, so it does not look like a floating Material card.
 class RoleShell extends StatelessWidget {
   const RoleShell({
     super.key,

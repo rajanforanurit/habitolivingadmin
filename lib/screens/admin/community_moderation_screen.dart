@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -9,6 +9,7 @@ import 'package:habitoliving_shared/services/socket_service.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
+import 'package:habitoliving_shared/ui/widgets/attachments.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/file_preview.dart';
@@ -22,17 +23,12 @@ Tone approvalTone(String raw) => switch (raw) {
   _ => Tone.neutral,
 };
 
-/// Community post moderation: pending, approved and rejected posts, with the
-/// complete post and its author before any decision.
-///
-/// Posts reach this list the moment a resident submits them (the backend
-/// notifies admins and emits `approval:new`). Approve and reject act on the
-/// approval request, which is what the backend audits.
 class CommunityModerationScreen extends StatefulWidget {
   const CommunityModerationScreen({super.key});
 
   @override
-  State<CommunityModerationScreen> createState() => _CommunityModerationScreenState();
+  State<CommunityModerationScreen> createState() =>
+      _CommunityModerationScreenState();
 }
 
 class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
@@ -47,10 +43,17 @@ class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
   Future<List<ApprovalRequest>> _load() async {
     final api = AppServices.instance.admin;
     final pages = await Future.wait(
-      _statuses[_tab]!.map((s) => api.approvals(limit: 50, status: s, entityType: 'COMMUNITY_POST')),
+      _statuses[_tab]!.map(
+        (s) =>
+            api.approvals(limit: 50, status: s, entityType: 'COMMUNITY_POST'),
+      ),
     );
     final merged = [for (final p in pages) ...p.items];
-    merged.sort((a, b) => (b.submittedAt ?? DateTime(0)).compareTo(a.submittedAt ?? DateTime(0)));
+    merged.sort(
+      (a, b) => (b.submittedAt ?? DateTime(0)).compareTo(
+        a.submittedAt ?? DateTime(0),
+      ),
+    );
     return merged;
   }
 
@@ -61,7 +64,11 @@ class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
       subtitle: 'Review before residents see them',
       fillBody: true,
       header: FilterChips(
-        options: const [('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected')],
+        options: const [
+          ('pending', 'Pending'),
+          ('approved', 'Approved'),
+          ('rejected', 'Rejected'),
+        ],
         value: _tab,
         onChanged: (v) => setState(() => _tab = v),
       ),
@@ -75,7 +82,9 @@ class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
           'approved' => 'No approved posts',
           _ => 'No rejected posts',
         },
-        emptyMessage: _tab == 'pending' ? 'Posts residents submit appear here instantly.' : null,
+        emptyMessage: _tab == 'pending'
+            ? 'Posts residents submit appear here instantly.'
+            : null,
         builder: (context, items, reload) => ListView.separated(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.only(bottom: Tokens.space8),
@@ -85,7 +94,11 @@ class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
             final r = items[i];
             return Panel(
               onTap: () async {
-                await Navigator.of(context).push(MaterialPageRoute(builder: (_) => PostReviewScreen(request: r)));
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PostReviewScreen(request: r),
+                  ),
+                );
                 await reload();
               },
               child: Row(
@@ -98,12 +111,23 @@ class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
                           r.title ?? 'Community post',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w600, color: Tokens.ink),
+                          style: TextStyle(
+                            fontFamily: Tokens.fontFamily,
+                            fontWeight: FontWeight.w600,
+                            color: Tokens.ink,
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          [if (r.submittedBy != null) r.submittedBy!, Fmt.relative(r.submittedAt)].join(' · '),
-                          style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted),
+                          [
+                            if (r.submittedBy != null) r.submittedBy!,
+                            Fmt.relative(r.submittedAt),
+                          ].join(' · '),
+                          style: TextStyle(
+                            fontFamily: Tokens.fontFamily,
+                            fontSize: Tokens.typeSm,
+                            color: Tokens.inkMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -120,7 +144,6 @@ class _CommunityModerationScreenState extends State<CommunityModerationScreen> {
   }
 }
 
-/// The full post, its author, and the moderation actions.
 class PostReviewScreen extends StatefulWidget {
   const PostReviewScreen({super.key, required this.request});
 
@@ -134,10 +157,7 @@ class _PostReviewScreenState extends State<PostReviewScreen> {
   bool _busy = false;
   final int _revision = 0;
 
-  Future<void> _decide(
-    Future<void> Function() action,
-    String done,
-  ) async {
+  Future<void> _decide(Future<void> Function() action, String done) async {
     setState(() => _busy = true);
     try {
       await action();
@@ -169,8 +189,23 @@ class _PostReviewScreenState extends State<PostReviewScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(post.title, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeLg, fontWeight: FontWeight.w600, color: Tokens.ink)),
+                  child: Text(
+                    post.title,
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeLg,
+                      fontWeight: FontWeight.w600,
+                      color: Tokens.ink,
+                    ),
+                  ),
                 ),
+                if (post.hasAttachments) ...[
+                  AttachmentPin(
+                    count: post.attachments.length + post.imageIds.length,
+                    size: 18,
+                  ),
+                  const SizedBox(width: Tokens.space2),
+                ],
                 StatusBadge(label: r.status, tone: approvalTone(r.rawStatus)),
               ],
             ),
@@ -179,10 +214,22 @@ class _PostReviewScreenState extends State<PostReviewScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(post.body, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeMd - 2, color: Tokens.ink, height: 1.5)),
+                  Text(
+                    post.body,
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeMd - 2,
+                      color: Tokens.ink,
+                      height: 1.5,
+                    ),
+                  ),
                   for (final id in post.imageIds) ...[
                     const SizedBox(height: Tokens.space3),
                     FilePreview(fileId: id, height: 220),
+                  ],
+                  if (post.attachments.isNotEmpty) ...[
+                    const SizedBox(height: Tokens.space4),
+                    AttachmentList(attachments: post.attachments),
                   ],
                 ],
               ),
@@ -193,12 +240,33 @@ class _PostReviewScreenState extends State<PostReviewScreen> {
             Panel(
               child: Column(
                 children: [
-                  DetailRow(label: 'Name', value: post.authorName ?? 'Resident'),
-                  if (post.flatLabel != null) DetailRow(label: 'Flat', value: post.flatLabel!),
-                  if (post.authorMobile != null) DetailRow(label: 'Mobile', value: Fmt.phone(post.authorMobile), icon: Icons2.phone),
-                  DetailRow(label: 'Submitted', value: Fmt.dateTime(r.submittedAt ?? post.createdAt)),
-                  if (r.decidedBy != null) DetailRow(label: 'Decided by', value: '${r.decidedBy}${r.decidedAt == null ? '' : ' · ${Fmt.dateTime(r.decidedAt)}'}'),
-                  if ((r.reason ?? post.rejectionReason ?? '').isNotEmpty) DetailRow(label: 'Reason', value: (r.reason ?? post.rejectionReason)!),
+                  DetailRow(
+                    label: 'Name',
+                    value: post.authorName ?? 'Resident',
+                  ),
+                  if (post.flatLabel != null)
+                    DetailRow(label: 'Flat', value: post.flatLabel!),
+                  if (post.authorMobile != null)
+                    DetailRow(
+                      label: 'Mobile',
+                      value: Fmt.phone(post.authorMobile),
+                      icon: Icons2.phone,
+                    ),
+                  DetailRow(
+                    label: 'Submitted',
+                    value: Fmt.dateTime(r.submittedAt ?? post.createdAt),
+                  ),
+                  if (r.decidedBy != null)
+                    DetailRow(
+                      label: 'Decided by',
+                      value:
+                          '${r.decidedBy}${r.decidedAt == null ? '' : ' · ${Fmt.dateTime(r.decidedAt)}'}',
+                    ),
+                  if ((r.reason ?? post.rejectionReason ?? '').isNotEmpty)
+                    DetailRow(
+                      label: 'Reason',
+                      value: (r.reason ?? post.rejectionReason)!,
+                    ),
                 ],
               ),
             ),
@@ -211,14 +279,22 @@ class _PostReviewScreenState extends State<PostReviewScreen> {
                         final ok = await confirmDialog(
                           context,
                           title: 'Approve this post?',
-                          message: 'Residents will be able to see it in the community feed.',
+                          message:
+                              'Residents will be able to see it in the community feed.',
                           confirmLabel: 'Approve',
                           destructive: false,
                         );
                         if (!ok) return;
-                        await _decide(() => admin.approve(r.id), 'Post approved.');
+                        await _decide(
+                          () => admin.approve(r.id),
+                          'Post approved.',
+                        );
                       },
-                style: FilledButton.styleFrom(backgroundColor: Tokens.positive, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
+                style: FilledButton.styleFrom(
+                  backgroundColor: Tokens.positive,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                ),
                 icon: const AppIcon(Icons2.success, size: IconSize.inline),
                 label: const Text('Approve'),
               ),
@@ -238,7 +314,11 @@ class _PostReviewScreenState extends State<PostReviewScreen> {
                                 required: true,
                               );
                               if (reason == null) return;
-                              await _decide(() => admin.requestChanges(r.id, reason: reason), 'Sent back to the resident.');
+                              await _decide(
+                                () =>
+                                    admin.requestChanges(r.id, reason: reason),
+                                'Sent back to the resident.',
+                              );
                             },
                       child: const Text('Ask for changes'),
                     ),
@@ -246,7 +326,9 @@ class _PostReviewScreenState extends State<PostReviewScreen> {
                   const SizedBox(width: Tokens.space3),
                   Expanded(
                     child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(foregroundColor: Tokens.danger),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Tokens.danger,
+                      ),
                       onPressed: _busy
                           ? null
                           : () async {
@@ -259,7 +341,10 @@ class _PostReviewScreenState extends State<PostReviewScreen> {
                                 destructive: true,
                               );
                               if (reason == null) return;
-                              await _decide(() => admin.reject(r.id, reason: reason), 'Post rejected.');
+                              await _decide(
+                                () => admin.reject(r.id, reason: reason),
+                                'Post rejected.',
+                              );
                             },
                       child: const Text('Reject'),
                     ),

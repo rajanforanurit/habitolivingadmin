@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
@@ -13,16 +13,6 @@ import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../app.dart';
 
-/// Emergency: the screen that must work first.
-///
-/// Two things are true of an emergency screen:
-///   1. It works offline-ish — contacts come from a cached copy as well as the
-///      network, because a panic button that needs a round trip is not one.
-///   2. It is one tap to call. No confirmation dialog: a resident in an
-///      emergency does not need to confirm that they meant it.
-///
-/// The panic alert is a separate, deliberate action with a confirmation, because
-/// it pages the whole security team.
 class EmergencyScreen extends StatefulWidget {
   const EmergencyScreen({super.key});
 
@@ -172,7 +162,6 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
   }
 }
 
-/// The panic button. Full width, danger colour, no icon that looks friendly.
 class _PanicCard extends StatelessWidget {
   const _PanicCard({required this.onPressed});
   final VoidCallback onPressed;
@@ -187,8 +176,6 @@ class _PanicCard extends StatelessWidget {
           onPressed: onPressed,
           style: FilledButton.styleFrom(
             backgroundColor: Tokens.danger,
-            // White glyph and white label: the dark ink colour was nearly
-            // invisible against the dark red fill.
             foregroundColor: Tokens.accentOn,
           ),
           icon: AppIcon(

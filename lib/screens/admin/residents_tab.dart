@@ -1,23 +1,23 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
 
 import 'package:habitoliving_shared/models/society.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
+import 'package:habitoliving_shared/services/format.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
+import 'package:habitoliving_shared/services/errors.dart';
+import 'package:habitoliving_shared/services/socket_service.dart';
+import 'admin_tab_bus.dart';
 import 'resident_detail_screen.dart';
 
-/// Residents: who lives here, who is waiting to be let in, who has been moved.
-///
-/// Three states of the same thing — `PENDING` (they registered and nobody has
-/// approved them yet), `ACTIVE` (they live here), `INACTIVE` (they left, or were
-/// suspended). The status filter is server-side so a society of 400 flats does
-/// not send 400 records to show the 12 pending ones.
 class ResidentsTab extends StatefulWidget {
   const ResidentsTab({super.key});
 
@@ -25,21 +25,85 @@ class ResidentsTab extends StatefulWidget {
   State<ResidentsTab> createState() => _ResidentsTabState();
 }
 
-class _ResidentsTabState extends State<ResidentsTab> {
+class _ResidentsTabState extends State<ResidentsTab>
+    with WidgetsBindingObserver {
   String _status = 'PENDING';
 
   static const _filters = <(String, String)>[
-    ('PENDING', 'To approve'),
+    ('PENDING', 'Property requests'),
     ('APPROVED', 'Approved'),
+    ('REJECTED', 'Rejected'),
     ('INACTIVE', 'Inactive'),
     ('', 'Everyone'),
   ];
 
-  int _revision = 0;
+  GlobalKey<_ResidentListState> _listKey = GlobalKey<_ResidentListState>();
+  final List<void Function()> _subs = [];
+  Timer? _poll;
+  bool _resumed = true;
+
+  bool get _visible => adminActiveTab.value == kAdminResidentsTab && _resumed;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    adminActiveTab.addListener(_onTabChanged);
+    for (final event in const [
+      Events.residentRequested,
+      Events.residentApproved,
+      Events.residentRejected,
+    ]) {
+      _subs.add(AppServices.instance.socket.on(event, (_) => _refreshSoon()));
+    }
+    _subs.add(
+      AppServices.instance.socket.on(Events.notification, (e) {
+        final data = e.data['data'];
+        final route = data is Map ? data['route'] : null;
+        if (route == 'residents' || data is Map && data['residentId'] != null) {
+          _refreshSoon();
+        }
+      }),
+    );
+    _poll = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_visible) _refreshSoon();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    if (_resumed && adminActiveTab.value == kAdminResidentsTab) _refreshSoon();
+  }
+
+  void _onTabChanged() {
+    if (adminActiveTab.value == kAdminResidentsTab) _refreshSoon();
+  }
+
+  void _refreshSoon() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _listKey.currentState?.refresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    adminActiveTab.removeListener(_onTabChanged);
+    _poll?.cancel();
+    for (final off in _subs) {
+      off();
+    }
+    super.dispose();
+  }
 
   void _set(String value) {
     if (value == _status) return;
-    setState(() => _status = value);
+    setState(() {
+      _status = value;
+      _listKey = GlobalKey<_ResidentListState>();
+    });
   }
 
   Future<void> _open(Resident r) async {
@@ -47,9 +111,7 @@ class _ResidentsTabState extends State<ResidentsTab> {
       MaterialPageRoute(builder: (_) => ResidentDetailScreen(resident: r)),
     );
     if (!mounted) return;
-    if (changed == true) {
-      setState(() => _revision++);
-    }
+    if (changed == true) _listKey.currentState?.refresh();
   }
 
   @override
@@ -80,20 +142,22 @@ class _ResidentsTabState extends State<ResidentsTab> {
           ),
           Expanded(
             child: _ResidentList(
-              key: ValueKey('$_status-$_revision'),
+              key: _listKey,
               fetch: (page) => admin.residents(
                 page: page,
                 limit: 20,
                 status: _status.isEmpty ? null : _status,
               ),
               emptyTitle: _status == 'PENDING'
-                  ? 'Nobody is waiting'
+                  ? 'No property requests'
                   : 'No residents here',
               emptyMessage: _status == 'PENDING'
-                  ? 'When someone registers against the society, they appear here '
-                        'for approval before they can use the app.'
+                  ? 'When someone requests access to a flat here as an owner or a '
+                        'tenant, the request appears here for approval. Until then '
+                        'they cannot use society features.'
                   : 'Nobody matches this filter yet.',
               onOpen: _open,
+              onChanged: () => _listKey.currentState?.refresh(),
             ),
           ),
         ],
@@ -109,12 +173,14 @@ class _ResidentList extends StatefulWidget {
     required this.emptyTitle,
     required this.emptyMessage,
     required this.onOpen,
+    required this.onChanged,
   });
 
   final Future<PageResult<Resident>> Function(int page) fetch;
   final String emptyTitle;
   final String emptyMessage;
   final Future<void> Function(Resident) onOpen;
+  final VoidCallback onChanged;
 
   @override
   State<_ResidentList> createState() => _ResidentListState();
@@ -176,7 +242,33 @@ class _ResidentListState extends State<_ResidentList> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = friendlyError(e);
+        _initial = false;
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> refresh() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final page = await widget.fetch(1);
+      if (!mounted) return;
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(page.items);
+        _page = 2;
+        _hasMore = page.hasMore;
+        _error = null;
+        _initial = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (_items.isEmpty) _error = friendlyError(e);
         _initial = false;
       });
     } finally {
@@ -187,21 +279,31 @@ class _ResidentListState extends State<_ResidentList> {
   @override
   Widget build(BuildContext context) {
     if (_initial && _loading) return LoadingList();
-    if (_items.isEmpty && _error != null) {
-      return ErrorState(message: _error!, onRetry: () => _load(refresh: true));
-    }
-    if (_items.isEmpty && !_loading) {
-      return EmptyState(
-        icon: Icons2.residents,
-        title: widget.emptyTitle,
-        message: widget.emptyMessage,
+    if (_items.isEmpty && (_error != null || !_loading)) {
+      return RefreshIndicator(
+        onRefresh: refresh,
+        color: Tokens.accent,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            if (_error != null)
+              ErrorState(message: _error!, onRetry: refresh)
+            else
+              EmptyState(
+                icon: Icons2.residents,
+                title: widget.emptyTitle,
+                message: widget.emptyMessage,
+              ),
+          ],
+        ),
       );
     }
     return RefreshIndicator(
-      onRefresh: () => _load(refresh: true),
+      onRefresh: refresh,
       color: Tokens.accent,
       child: ListView(
         controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(bottom: Tokens.space6),
         children: [
           for (var i = 0; i < _items.length; i++)
@@ -211,10 +313,16 @@ class _ResidentListState extends State<_ResidentList> {
                 padding: EdgeInsets.only(
                   bottom: i == _items.length - 1 ? 0 : Tokens.space2,
                 ),
-                child: _Card(
-                  resident: _items[i],
-                  onTap: () => widget.onOpen(_items[i]),
-                ),
+                child: _items[i].status.toUpperCase() == 'PENDING'
+                    ? _RequestCard(
+                        resident: _items[i],
+                        onTap: () => widget.onOpen(_items[i]),
+                        onDecided: widget.onChanged,
+                      )
+                    : _Card(
+                        resident: _items[i],
+                        onTap: () => widget.onOpen(_items[i]),
+                      ),
               ),
             ),
           if (_loading)
@@ -270,10 +378,7 @@ class _Card extends StatelessWidget {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    [
-                      resident.flat?.label ?? 'No flat',
-                      resident.residentType,
-                    ].join(' · '),
+                    [resident.unitLabel, resident.residentType].join(' · '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -292,6 +397,200 @@ class _Card extends StatelessWidget {
             ),
             SizedBox(width: Tokens.space2),
             AppIcon(Icons2.forward, size: IconSize.row, color: Tokens.inkFaint),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestCard extends StatefulWidget {
+  const _RequestCard({
+    required this.resident,
+    required this.onTap,
+    required this.onDecided,
+  });
+  final Resident resident;
+  final VoidCallback onTap;
+  final VoidCallback onDecided;
+
+  @override
+  State<_RequestCard> createState() => _RequestCardState();
+}
+
+class _RequestCardState extends State<_RequestCard> {
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action, String done) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+      widget.onDecided();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+    }
+  }
+
+  Future<void> _reject() async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Tokens.surface,
+        title: const Text('Reject request?'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Reason',
+            hintText:
+                'The resident will see this, e.g. "Lease agreement not provided"',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final t = controller.text.trim();
+              if (t.length >= 3) Navigator.of(ctx).pop(t);
+            },
+            child: const Text('Reject'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (reason == null) return;
+    await _run(
+      () => AppServices.instance.admin.rejectResident(
+        widget.resident.id,
+        reason: reason,
+      ),
+      'Request rejected. ${widget.resident.name} has been told why.',
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = widget.resident;
+    final muted = TextStyle(
+      fontFamily: Tokens.fontFamily,
+      fontSize: Tokens.typeXs,
+      color: Tokens.inkMuted,
+    );
+    return InkResponse(
+      onTap: widget.onTap,
+      radius: 14,
+      child: Container(
+        padding: EdgeInsets.all(Tokens.space3),
+        decoration: BoxDecoration(
+          color: Tokens.surface,
+          borderRadius: BorderRadius.circular(Tokens.radiusMd),
+          border: Border.all(color: Tokens.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                InitialsAvatar(name: r.name),
+                SizedBox(width: Tokens.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        r.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: Tokens.fontFamily,
+                          fontSize: Tokens.typeSm,
+                          fontWeight: FontWeight.w600,
+                          color: Tokens.ink,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        [
+                          if (r.mobile.isNotEmpty) Fmt.phone(r.mobile),
+                          if (r.email != null) r.email!,
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: muted,
+                      ),
+                    ],
+                  ),
+                ),
+                StatusBadge(
+                  label: r.isOwner
+                      ? 'Owner'
+                      : (r.isTenant ? 'Tenant' : r.residentType),
+                  tone: r.isOwner ? Tone.accent : Tone.info,
+                ),
+              ],
+            ),
+            SizedBox(height: Tokens.space3),
+            Text(
+              r.unitLabel,
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeBase,
+                fontWeight: FontWeight.w600,
+                color: Tokens.ink,
+              ),
+            ),
+            SizedBox(height: 2),
+            Text(
+              [
+                if (!r.isOwner)
+                  (r.ownerName == null
+                      ? 'No registered owner yet'
+                      : 'Owner: ${r.ownerName}'),
+                if (r.joinedAt != null) 'Requested ${Fmt.relative(r.joinedAt)}',
+              ].join(' · '),
+              style: muted,
+            ),
+            SizedBox(height: Tokens.space3),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _busy ? null : _reject,
+                    child: const Text('Reject'),
+                  ),
+                ),
+                SizedBox(width: Tokens.space2),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            () => AppServices.instance.admin.approveResident(
+                              r.id,
+                            ),
+                            '${r.name} approved as ${r.isOwner ? 'owner' : r.residentType.toLowerCase()} of ${r.flat?.label ?? 'the flat'}.',
+                          ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Tokens.accent,
+                      foregroundColor: Tokens.accentOn,
+                    ),
+                    child: Text(_busy ? 'Saving…' : 'Approve'),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),

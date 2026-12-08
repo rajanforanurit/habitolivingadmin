@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -10,12 +10,6 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 
-/// Notification preferences: what the society is allowed to ping you about.
-///
-/// One switch per category, matching the backend's `notificationPrefs` record.
-/// These gate push, SMS and email in one place — muting PAYMENT here means no
-/// invoice reminder arrives on any channel, which is what a resident means
-/// when they say "stop reminding me".
 class NotificationPreferencesScreen extends StatefulWidget {
   const NotificationPreferencesScreen({super.key});
 
@@ -156,10 +150,6 @@ class _NotificationPreferencesScreenState
         ),
       ],
       body: ListView(
-        // AppScaffold's composed-body path already applies the screen gutter
-        // horizontally, so no extra horizontal padding here.
-        // Rows are ListRows with their own inner padding; the page gutter
-        // comes from here so the rows and the header share the same edges.
         padding: EdgeInsets.only(
           left: Tokens.gutter,
           right: Tokens.gutter,

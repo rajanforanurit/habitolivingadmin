@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -9,12 +9,6 @@ import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 
-/// Edit your own profile: name, email and the photo that appears next to it.
-///
-/// The photo is uploaded first (`POST /files`, purpose PROFILE), then the
-/// profile is patched with the returned file id — the same order the backend
-/// expects. Nothing here is mandatory except the name; an account with no
-/// email yet is still valid.
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
 
@@ -92,8 +86,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         body['avatarFileId'] = id;
       }
       await AppServices.instance.resident.updateProfile(body);
-      // The session carries the name for the whole app; refresh it so every
-      // initial-based avatar and greeting updates immediately.
       await AppServices.instance.auth.refreshIdentity();
       AppServices.instance.attachSession();
       if (!mounted) return;
@@ -219,7 +211,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 keyboardType: TextInputType.emailAddress,
                 validator: (v) {
                   final t = v?.trim() ?? '';
-                  if (t.isEmpty) return null; // optional
+                  if (t.isEmpty) return null;
                   if (!t.contains('@')) return 'Enter a valid email';
                   return null;
                 },

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/admin.dart';
 import 'package:habitoliving_shared/models/resident.dart';
@@ -12,13 +12,6 @@ import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../complaint_detail_screen.dart';
 
-/// Complaints and support tickets: what residents have reported and what has
-/// happened to it.
-///
-/// Two things live here because they are the same job — someone complained and
-/// somebody has to answer. Complaints come from residents through the app;
-/// support tickets come from anyone who hit a wall and asked for help. Both are
-/// status-filtered, both open into a thread.
 class ComplaintsTab extends StatefulWidget {
   const ComplaintsTab({super.key});
 
@@ -270,9 +263,6 @@ class _List<T> extends StatefulWidget {
   State<_List<T>> createState() => _ListState<T>();
 }
 
-/// Fetches a paged list of any model. Typed as `dynamic` in [fetch] and cast
-/// once, because the two lists in this tab return different model types and the
-/// paging logic is otherwise identical.
 class _ListState<T> extends State<_List<T>> {
   final _scroll = ScrollController();
   final List<T> _items = [];

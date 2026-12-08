@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/models/ops.dart';
@@ -11,12 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/future_body.dart';
 
-/// Authentication activity for this society only.
-///
-/// Shows who signed in, who failed and why, and authorisation errors (401,
-/// 403, 429) for this society's users. It is intentionally not a server log:
-/// no stack traces, no infrastructure errors, no other society's data. The
-/// backend filters by the admin's society and masks identifiers.
 class PlatformMonitorScreen extends StatefulWidget {
   const PlatformMonitorScreen({super.key});
 
@@ -37,7 +31,11 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
       subtitle: 'Sign-ins and access errors in your society',
       fillBody: true,
       header: FilterChips(
-        options: const [('overview', 'Overview'), ('logins', 'Sign-ins'), ('errors', 'Access errors')],
+        options: const [
+          ('overview', 'Overview'),
+          ('logins', 'Sign-ins'),
+          ('errors', 'Access errors'),
+        ],
         value: _view,
         onChanged: (v) => setState(() => _view = v),
       ),
@@ -48,8 +46,6 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
       },
     );
   }
-
-  // ------------------------------------------------------------- overview
 
   Widget _overview() {
     return FutureBody<AuthSummary>(
@@ -63,26 +59,62 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
           padding: const EdgeInsets.only(bottom: Tokens.space8),
           children: [
             FilterChips(
-              options: const [('1', 'Today'), ('7', '7 days'), ('30', '30 days')],
+              options: const [
+                ('1', 'Today'),
+                ('7', '7 days'),
+                ('30', '30 days'),
+              ],
               value: '$_days',
               onChanged: (v) => setState(() => _days = int.parse(v)),
             ),
             const SizedBox(height: Tokens.space3),
             Row(
               children: [
-                Expanded(child: MetricTile(label: 'Successful sign-ins', value: '${s.successful}', tone: Tokens.positive, hint: '${s.distinctUsers} people')),
+                Expanded(
+                  child: MetricTile(
+                    label: 'Successful sign-ins',
+                    value: '${s.successful}',
+                    tone: Tokens.positive,
+                    hint: '${s.distinctUsers} people',
+                  ),
+                ),
                 const SizedBox(width: Tokens.space3),
-                Expanded(child: MetricTile(label: 'Failed sign-ins', value: '${s.failed}', tone: s.failed > 0 ? Tokens.warning : null, hint: '$failRate% of attempts')),
+                Expanded(
+                  child: MetricTile(
+                    label: 'Failed sign-ins',
+                    value: '${s.failed}',
+                    tone: s.failed > 0 ? Tokens.warning : null,
+                    hint: '$failRate% of attempts',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: Tokens.space3),
             Row(
               children: [
-                Expanded(child: MetricTile(label: 'Unauthorised', value: '${s.unauthorized}', hint: '401')),
+                Expanded(
+                  child: MetricTile(
+                    label: 'Unauthorised',
+                    value: '${s.unauthorized}',
+                    hint: '401',
+                  ),
+                ),
                 const SizedBox(width: Tokens.space3),
-                Expanded(child: MetricTile(label: 'Forbidden', value: '${s.forbidden}', hint: '403')),
+                Expanded(
+                  child: MetricTile(
+                    label: 'Forbidden',
+                    value: '${s.forbidden}',
+                    hint: '403',
+                  ),
+                ),
                 const SizedBox(width: Tokens.space3),
-                Expanded(child: MetricTile(label: 'Rate limited', value: '${s.rateLimited}', hint: '429')),
+                Expanded(
+                  child: MetricTile(
+                    label: 'Rate limited',
+                    value: '${s.rateLimited}',
+                    hint: '429',
+                  ),
+                ),
               ],
             ),
             if (s.byDay.isNotEmpty) ...[
@@ -95,7 +127,16 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
             const SectionLabel('Needs attention'),
             const SizedBox(height: Tokens.space2),
             if (s.suspicious.isEmpty)
-              Panel(child: Text('Nothing suspicious in this period.', style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted)))
+              Panel(
+                child: Text(
+                  'Nothing suspicious in this period.',
+                  style: TextStyle(
+                    fontFamily: Tokens.fontFamily,
+                    fontSize: Tokens.typeSm,
+                    color: Tokens.inkMuted,
+                  ),
+                ),
+              )
             else
               Panel(
                 child: Column(
@@ -103,8 +144,14 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
                     for (var i = 0; i < s.suspicious.length; i++) ...[
                       if (i > 0) const Hairline(),
                       ListRow(
-                        title: humanize(asString(s.suspicious[i]['type'], fallback: 'Activity')),
-                        subtitle: '${asString(s.suspicious[i]['key'])} · ${asInt(s.suspicious[i]['count'])} times · ${Fmt.relative(asDateOrNull(s.suspicious[i]['lastSeenAt']))}',
+                        title: humanize(
+                          asString(
+                            s.suspicious[i]['type'],
+                            fallback: 'Activity',
+                          ),
+                        ),
+                        subtitle:
+                            '${asString(s.suspicious[i]['key'])} · ${asInt(s.suspicious[i]['count'])} times · ${Fmt.relative(asDateOrNull(s.suspicious[i]['lastSeenAt']))}',
                         icon: Icons2.warning,
                         dense: true,
                       ),
@@ -118,13 +165,15 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
     );
   }
 
-  // --------------------------------------------------------------- logins
-
   Widget _logins() {
     return Column(
       children: [
         FilterChips(
-          options: const [('', 'All'), ('true', 'Successful'), ('false', 'Failed')],
+          options: const [
+            ('', 'All'),
+            ('true', 'Successful'),
+            ('false', 'Failed'),
+          ],
           value: _loginFilter,
           onChanged: (v) => setState(() => _loginFilter = v),
         ),
@@ -142,7 +191,11 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppIcon(a.success ? Icons2.success : Icons2.warning, size: IconSize.row, color: a.success ? Tokens.positive : Tokens.warning),
+                  AppIcon(
+                    a.success ? Icons2.success : Icons2.warning,
+                    size: IconSize.row,
+                    color: a.success ? Tokens.positive : Tokens.warning,
+                  ),
                   const SizedBox(width: Tokens.space3),
                   Expanded(
                     child: Column(
@@ -150,24 +203,43 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
                       children: [
                         Text(
                           a.userName ?? a.identifier,
-                          style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w600, color: Tokens.ink),
+                          style: TextStyle(
+                            fontFamily: Tokens.fontFamily,
+                            fontWeight: FontWeight.w600,
+                            color: Tokens.ink,
+                          ),
                         ),
                         Text(
                           [
                             if (a.userName != null) a.identifier,
-                            if (!a.success && a.reason != null) humanize(a.reason!),
+                            if (!a.success && a.reason != null)
+                              humanize(a.reason!),
                             if (a.method != null) humanize(a.method!),
                           ].join(' · '),
-                          style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted),
+                          style: TextStyle(
+                            fontFamily: Tokens.fontFamily,
+                            fontSize: Tokens.typeSm,
+                            color: Tokens.inkMuted,
+                          ),
                         ),
                         Text(
-                          [Fmt.dateTime(a.createdAt), if (a.ip != null) a.ip!].join(' · '),
-                          style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeXs, color: Tokens.inkFaint),
+                          [
+                            Fmt.dateTime(a.createdAt),
+                            if (a.ip != null) a.ip!,
+                          ].join(' · '),
+                          style: TextStyle(
+                            fontFamily: Tokens.fontFamily,
+                            fontSize: Tokens.typeXs,
+                            color: Tokens.inkFaint,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  StatusBadge(label: a.success ? 'Success' : 'Failed', tone: a.success ? Tone.positive : Tone.warning),
+                  StatusBadge(
+                    label: a.success ? 'Success' : 'Failed',
+                    tone: a.success ? Tone.positive : Tone.warning,
+                  ),
                 ],
               ),
             ),
@@ -177,13 +249,16 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
     );
   }
 
-  // --------------------------------------------------------------- errors
-
   Widget _errors() {
     return Column(
       children: [
         FilterChips(
-          options: const [('', 'All'), ('401', 'Unauthorised'), ('403', 'Forbidden'), ('429', 'Rate limited')],
+          options: const [
+            ('', 'All'),
+            ('401', 'Unauthorised'),
+            ('403', 'Forbidden'),
+            ('429', 'Rate limited'),
+          ],
           value: _errorFilter,
           onChanged: (v) => setState(() => _errorFilter = v),
         ),
@@ -193,7 +268,8 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
             key: ValueKey('errors-$_errorFilter'),
             emptyIcon: Icons2.security,
             emptyTitle: 'No access errors',
-            emptyMessage: 'Rejected sign-ins and blocked requests from your society show up here.',
+            emptyMessage:
+                'Rejected sign-ins and blocked requests from your society show up here.',
             fetch: (page) => AppServices.instance.ops.authEvents(
               page: page,
               status: _errorFilter.isEmpty ? null : int.parse(_errorFilter),
@@ -204,23 +280,47 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(e.title, style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w600, color: Tokens.ink))),
-                      StatusBadge(label: '${e.status}', tone: e.status == 429 ? Tone.warning : Tone.danger),
+                      Expanded(
+                        child: Text(
+                          e.title,
+                          style: TextStyle(
+                            fontFamily: Tokens.fontFamily,
+                            fontWeight: FontWeight.w600,
+                            color: Tokens.ink,
+                          ),
+                        ),
+                      ),
+                      StatusBadge(
+                        label: '${e.status}',
+                        tone: e.status == 429 ? Tone.warning : Tone.danger,
+                      ),
                     ],
                   ),
                   if (e.message != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(e.message!, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted)),
+                      child: Text(
+                        e.message!,
+                        style: TextStyle(
+                          fontFamily: Tokens.fontFamily,
+                          fontSize: Tokens.typeSm,
+                          color: Tokens.inkMuted,
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 2),
                   Text(
                     [
                       if (e.userName != null) e.userName!,
-                      if (e.method != null && e.path != null) '${e.method} ${e.path}',
+                      if (e.method != null && e.path != null)
+                        '${e.method} ${e.path}',
                       Fmt.dateTime(e.createdAt),
                     ].join(' · '),
-                    style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeXs, color: Tokens.inkFaint),
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeXs,
+                      color: Tokens.inkFaint,
+                    ),
                   ),
                 ],
               ),
@@ -232,7 +332,6 @@ class _PlatformMonitorScreenState extends State<PlatformMonitorScreen> {
   }
 }
 
-/// Stacked bars: successful over failed, one per day.
 class _DayBars extends StatelessWidget {
   const _DayBars({required this.rows});
   final List<Map<String, dynamic>> rows;
@@ -257,8 +356,14 @@ class _DayBars extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Container(height: 90 * asInt(r['failed']) / max, color: Tokens.warning),
-                        Container(height: 90 * asInt(r['successful']) / max, color: Tokens.positive),
+                        Container(
+                          height: 90 * asInt(r['failed']) / max,
+                          color: Tokens.warning,
+                        ),
+                        Container(
+                          height: 90 * asInt(r['successful']) / max,
+                          color: Tokens.positive,
+                        ),
                       ],
                     ),
                   ),
@@ -272,9 +377,15 @@ class _DayBars extends StatelessWidget {
             for (final r in rows)
               Expanded(
                 child: Text(
-                  asString(r['date']).length >= 10 ? asString(r['date']).substring(8, 10) : asString(r['date']),
+                  asString(r['date']).length >= 10
+                      ? asString(r['date']).substring(8, 10)
+                      : asString(r['date']),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: 10, color: Tokens.inkFaint),
+                  style: TextStyle(
+                    fontFamily: Tokens.fontFamily,
+                    fontSize: 10,
+                    color: Tokens.inkFaint,
+                  ),
                 ),
               ),
           ],
@@ -285,11 +396,25 @@ class _DayBars extends StatelessWidget {
           children: [
             Container(width: 10, height: 10, color: Tokens.positive),
             const SizedBox(width: 4),
-            Text('Successful', style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeXs, color: Tokens.inkMuted)),
+            Text(
+              'Successful',
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeXs,
+                color: Tokens.inkMuted,
+              ),
+            ),
             const SizedBox(width: Tokens.space4),
             Container(width: 10, height: 10, color: Tokens.warning),
             const SizedBox(width: 4),
-            Text('Failed', style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeXs, color: Tokens.inkMuted)),
+            Text(
+              'Failed',
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeXs,
+                color: Tokens.inkMuted,
+              ),
+            ),
           ],
         ),
       ],

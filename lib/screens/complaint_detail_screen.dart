@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import 'package:habitoliving_shared/models/resident.dart';
@@ -11,11 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// One complaint: what was reported, who has it, and the thread.
-///
-/// The composer sits under the thread rather than behind a button. A complaint
-/// that needs another detail should take one tap to answer, and a resident who
-/// has just read "we've assigned this to Ramesh" wants to reply right there.
 class ComplaintDetailScreen extends StatefulWidget {
   const ComplaintDetailScreen({super.key, required this.complaint});
 

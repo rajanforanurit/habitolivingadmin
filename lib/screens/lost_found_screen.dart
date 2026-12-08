@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/models/resident.dart';
@@ -10,12 +10,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import 'widgets/paged_list.dart';
 
-/// Lost and found.
-///
-/// Read-only for residents: the guard desk and the office log what comes in, and
-/// a resident claiming an item does it in person. The screen answers "has my
-/// thing been handed in?" — that is the whole job, so it stays a list with a
-/// filter and no compose button.
 class LostFoundScreen extends StatefulWidget {
   const LostFoundScreen({super.key});
 
@@ -62,8 +56,6 @@ class _LostFoundScreenState extends State<LostFoundScreen> {
                 page: page,
                 limit: 50,
               );
-              // Filtered in-app: the backend list is short enough that a
-              // client-side filter is exact, and it saves a round trip per tap.
               return PageResult(
                 items: _kind == null
                     ? all.items

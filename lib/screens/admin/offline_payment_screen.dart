@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
 
@@ -13,12 +13,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Record a payment that arrived outside the app — cash at the counter, a
-/// cheque, a bank transfer.
-///
-/// The resident cannot see these, so the admin has to type them in. That is
-/// why the screen is one invoice, one method, one amount: nothing clever, and
-/// the amount is pre-filled from the invoice so a typo is visible immediately.
 class OfflinePaymentScreen extends StatefulWidget {
   const OfflinePaymentScreen({super.key});
 

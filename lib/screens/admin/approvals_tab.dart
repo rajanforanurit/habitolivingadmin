@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -9,18 +11,11 @@ import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
+import 'package:habitoliving_shared/services/errors.dart';
+import 'package:habitoliving_shared/services/socket_service.dart';
+import 'admin_tab_bus.dart';
+import 'community_moderation_screen.dart';
 
-/// The approval queue.
-///
-/// Every resident submission — a post, a marketplace listing, a property ad, a
-/// move request — lands in one list, filtered server-side by state. This is the
-/// screen the admin lives in, so the actions are on the row, not behind a
-/// detail screen: start review, approve, reject, ask for changes, suspend,
-/// restore, remove.
-///
-/// A rejection or a removal needs a reason. That is not decoration: the resident
-/// sees the reason on their own screen, and an unreasoned refusal is the most
-/// common source of "the app did nothing" complaints.
 class ApprovalsTab extends StatefulWidget {
   const ApprovalsTab({super.key});
 
@@ -28,7 +23,8 @@ class ApprovalsTab extends StatefulWidget {
   State<ApprovalsTab> createState() => _ApprovalsTabState();
 }
 
-class _ApprovalsTabState extends State<ApprovalsTab> {
+class _ApprovalsTabState extends State<ApprovalsTab>
+    with WidgetsBindingObserver {
   String _status = 'SUBMITTED';
 
   static const _filters = <(String, String)>[
@@ -40,24 +36,57 @@ class _ApprovalsTabState extends State<ApprovalsTab> {
     ('', 'All'),
   ];
 
-  int _tick = 0;
+  GlobalKey<_ApprovalListState> _listKey = GlobalKey<_ApprovalListState>();
   final List<void Function()> _subs = [];
+  Timer? _poll;
+  bool _resumed = true;
+
+  bool get _visible => adminActiveTab.value == kAdminApprovalsTab && _resumed;
 
   @override
   void initState() {
     super.initState();
-    // A resident submitting something must show up without a manual refresh.
-    for (final event in const ['approval:new', 'approval:updated']) {
-      _subs.add(
-        AppServices.instance.socket.on(event, (_) {
-          if (mounted) setState(() => _tick++);
-        }),
-      );
+    WidgetsBinding.instance.addObserver(this);
+    adminActiveTab.addListener(_onTabChanged);
+    for (final event in const [Events.approvalNew, Events.approvalUpdated]) {
+      _subs.add(AppServices.instance.socket.on(event, (_) => _refreshSoon()));
     }
+    _subs.add(
+      AppServices.instance.socket.on(Events.notification, (e) {
+        final data = e.data['data'];
+        if (data is Map &&
+            (data['entityType'] != null || data['route'] == 'approvals')) {
+          _refreshSoon();
+        }
+      }),
+    );
+    _poll = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_visible) _refreshSoon();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _resumed = state == AppLifecycleState.resumed;
+    if (_resumed && adminActiveTab.value == kAdminApprovalsTab) _refreshSoon();
+  }
+
+  void _onTabChanged() {
+    if (adminActiveTab.value == kAdminApprovalsTab) _refreshSoon();
+  }
+
+  void _refreshSoon() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _listKey.currentState?.refresh();
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    adminActiveTab.removeListener(_onTabChanged);
+    _poll?.cancel();
     for (final cancel in _subs) {
       cancel();
     }
@@ -68,7 +97,7 @@ class _ApprovalsTabState extends State<ApprovalsTab> {
     if (value == _status) return;
     setState(() {
       _status = value;
-      _tick++;
+      _listKey = GlobalKey<_ApprovalListState>();
     });
   }
 
@@ -101,9 +130,9 @@ class _ApprovalsTabState extends State<ApprovalsTab> {
           ),
           Expanded(
             child: _ApprovalList(
-              key: ValueKey('$_status-$_tick'),
+              key: _listKey,
               status: _status.isEmpty ? null : _status,
-              onChanged: () => setState(() => _tick++),
+              onChanged: () => _listKey.currentState?.refresh(),
               fetch: (page, status) =>
                   admin.approvals(page: page, limit: 20, status: status),
             ),
@@ -130,8 +159,6 @@ class _ApprovalList extends StatefulWidget {
   State<_ApprovalList> createState() => _ApprovalListState();
 }
 
-/// A tiny alias so the fetch signature reads clearly without importing the
-/// generic PageResult type into every call site.
 typedef PageResultLike = Object;
 
 class _ApprovalListState extends State<_ApprovalList> {
@@ -190,12 +217,39 @@ class _ApprovalListState extends State<_ApprovalList> {
         _error = null;
         _initial = false;
       });
-      // silence the unused locals lint without changing behaviour
       assert(meta != null);
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = friendlyError(e);
+        _initial = false;
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> refresh() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    try {
+      final result = await widget.fetch(1, widget.status);
+      if (!mounted) return;
+      final page = result as dynamic;
+      final items = (page.items as List).cast<ApprovalRequest>();
+      setState(() {
+        _items
+          ..clear()
+          ..addAll(items);
+        _page = 2;
+        _hasMore = page.hasMore as bool;
+        _error = null;
+        _initial = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (_items.isEmpty) _error = friendlyError(e);
         _initial = false;
       });
     } finally {
@@ -208,24 +262,34 @@ class _ApprovalListState extends State<_ApprovalList> {
     if (_initial && _loading) {
       return const LoadingList();
     }
-    if (_items.isEmpty && _error != null) {
-      return ErrorState(message: _error!, onRetry: () => _load(refresh: true));
-    }
-    if (_items.isEmpty && !_loading) {
-      return EmptyState(
-        icon: Icons2.approvals,
-        title: 'Nothing to review',
-        message: widget.status == null || widget.status == 'SUBMITTED'
-            ? 'When a resident submits a post, a listing or a move request, it '
-                  'appears here for a decision.'
-            : 'Nothing in this state right now.',
+    if (_items.isEmpty && (_error != null || !_loading)) {
+      return RefreshIndicator(
+        onRefresh: refresh,
+        color: Tokens.accent,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            if (_error != null)
+              ErrorState(message: _error!, onRetry: refresh)
+            else
+              EmptyState(
+                icon: Icons2.approvals,
+                title: 'Nothing to review',
+                message: widget.status == null || widget.status == 'SUBMITTED'
+                    ? 'When a resident submits a post, a listing or a move request, it '
+                          'appears here for a decision. Pull down to refresh.'
+                    : 'Nothing in this state right now.',
+              ),
+          ],
+        ),
       );
     }
     return RefreshIndicator(
-      onRefresh: () => _load(refresh: true),
+      onRefresh: refresh,
       color: Tokens.accent,
       child: ListView(
         controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.only(bottom: Tokens.space6),
         children: [
           for (var i = 0; i < _items.length; i++) ...[
@@ -277,7 +341,7 @@ class _ApprovalCardState extends State<_ApprovalCard> {
       showMessage(context, ok);
       widget.onChanged();
     } catch (e) {
-      if (mounted) showMessage(context, '$e', error: true);
+      if (mounted) showMessage(context, friendlyError(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -387,6 +451,20 @@ class _ApprovalCardState extends State<_ApprovalCard> {
               spacing: Tokens.space2,
               runSpacing: Tokens.space2,
               children: [
+                if (r.entityType.toUpperCase().replaceAll(' ', '_') ==
+                    'COMMUNITY_POST')
+                  _Action(
+                    label: 'View post',
+                    icon: Icons2.visibility,
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => PostReviewScreen(request: r),
+                        ),
+                      );
+                      widget.onChanged();
+                    },
+                  ),
                 if (r.rawStatus == 'SUBMITTED')
                   _Action(
                     label: 'Start review',
@@ -594,8 +672,6 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// Shared reason prompt. Exported for other admin screens by copying the class
-/// shape; kept private here because every admin screen has its own wording.
 class _ReasonDialog extends StatefulWidget {
   const _ReasonDialog({
     required this.title,

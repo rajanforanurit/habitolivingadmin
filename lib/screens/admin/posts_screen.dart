@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -8,16 +8,11 @@ import 'package:habitoliving_shared/services/format.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
+import 'package:habitoliving_shared/ui/widgets/attachments.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Community posts, every status, moderation view.
-///
-/// Residents see only the published feed. An admin sees what was removed or
-/// held back — which is the whole point of this screen. Removing requires a
-/// reason because the author is told why, and because the audit trail should
-/// never contain a bare "removed".
 class PostsScreen extends StatefulWidget {
   const PostsScreen({super.key});
 
@@ -255,6 +250,11 @@ class _PostCard extends StatelessWidget {
                   ],
                 ),
               ),
+              // Pin: the post carries files (documents or photos).
+              if (post.hasAttachments) ...[
+                const SizedBox(width: 8),
+                AttachmentPin(count: post.attachmentCount),
+              ],
               const SizedBox(width: 8),
               StatusBadge.forStatus(
                 post.status,

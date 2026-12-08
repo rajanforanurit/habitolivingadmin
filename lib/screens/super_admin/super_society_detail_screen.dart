@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -21,20 +21,17 @@ class _Detail {
   final PlatformSociety society;
   final SocietyInfo info;
 
-  /// Null when the administration request failed; the section then shows a retry hint
-  /// instead of pretending there is no administrator.
   final SocietyAdministration? administration;
 }
 
-/// One society as the platform team sees it: status, administrators, vendors,
-/// property details and hospitals, with the activate / deactivate action.
 class SuperSocietyDetailScreen extends StatefulWidget {
   const SuperSocietyDetailScreen({super.key, required this.societyId});
 
   final String societyId;
 
   @override
-  State<SuperSocietyDetailScreen> createState() => _SuperSocietyDetailScreenState();
+  State<SuperSocietyDetailScreen> createState() =>
+      _SuperSocietyDetailScreenState();
 }
 
 class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
@@ -46,7 +43,10 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
     final results = await Future.wait<Object?>([
       api.society(widget.societyId),
       api.societyInfo(widget.societyId),
-      api.administration(widget.societyId).then<SocietyAdministration?>((v) => v).catchError((Object _) => null),
+      api
+          .administration(widget.societyId)
+          .then<SocietyAdministration?>((v) => v)
+          .catchError((Object _) => null),
     ]);
     return _Detail(
       results[0] as PlatformSociety,
@@ -79,7 +79,10 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
     );
     if (reason == null) return;
     await _run(
-      () => AppServices.instance.superAdmin.deactivateSociety(d.society.id, reason: reason),
+      () => AppServices.instance.superAdmin.deactivateSociety(
+        d.society.id,
+        reason: reason,
+      ),
       'Society deactivated. Its users can no longer sign in.',
     );
   }
@@ -92,7 +95,11 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
   Future<void> _editProperty(_Detail d) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => _PropertyEditScreen(societyId: d.society.id, societyName: d.society.name, info: d.info),
+        builder: (_) => _PropertyEditScreen(
+          societyId: d.society.id,
+          societyName: d.society.name,
+          info: d.info,
+        ),
       ),
     );
     if (saved == true && mounted) {
@@ -121,15 +128,21 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
                   Expanded(
                     child: Text(
                       s.name,
-                      style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeLg, fontWeight: FontWeight.w600, color: Tokens.ink),
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        fontSize: Tokens.typeLg,
+                        fontWeight: FontWeight.w600,
+                        color: Tokens.ink,
+                      ),
                     ),
                   ),
-                  StatusBadge(label: societyStatusLabel(raw), tone: societyTone(raw)),
+                  StatusBadge(
+                    label: societyStatusLabel(raw),
+                    tone: societyTone(raw),
+                  ),
                 ],
               ),
               const SizedBox(height: Tokens.space4),
-              // Societies are only ever Active or Inactive: the Super Admin creates them, so
-              // there is nothing to approve.
               if (raw == 'ACTIVE')
                 OutlinedButton.icon(
                   onPressed: _busy ? null : () => _deactivate(d),
@@ -138,8 +151,18 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
                 )
               else
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: Tokens.accent, foregroundColor: Tokens.accentOn),
-                  onPressed: _busy ? null : () => _run(() => AppServices.instance.superAdmin.activateSociety(s.id), 'Society activated.'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Tokens.accent,
+                    foregroundColor: Tokens.accentOn,
+                  ),
+                  onPressed: _busy
+                      ? null
+                      : () => _run(
+                          () => AppServices.instance.superAdmin.activateSociety(
+                            s.id,
+                          ),
+                          'Society activated.',
+                        ),
                   icon: const AppIcon(Icons2.success, size: IconSize.inline),
                   label: const Text('Activate society'),
                 ),
@@ -149,20 +172,50 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
               Panel(
                 child: Column(
                   children: [
-                    if (s.code != null) DetailRow(label: 'Society code', value: s.code!),
-                    DetailRow(label: 'Property type', value: PropertyKind.label(d.info.propertyType ?? s.propertyType)),
-                    if (d.info.propertyDetails.totalUnits != null) DetailRow(label: (d.info.propertyType ?? s.propertyType) == PropertyKind.singleFamily ? 'Total houses' : 'Total units', value: '${d.info.propertyDetails.totalUnits}'),
-                    DetailRow(label: 'Location', value: [s.city, s.state].whereType<String>().join(', ').isEmpty ? '—' : [s.city, s.state].whereType<String>().join(', ')),
-                    if (s.plan != null) DetailRow(label: 'Plan', value: s.plan!),
+                    if (s.code != null)
+                      DetailRow(label: 'Society code', value: s.code!),
+                    DetailRow(
+                      label: 'Property type',
+                      value: PropertyKind.label(
+                        d.info.propertyType ?? s.propertyType,
+                      ),
+                    ),
+                    if (d.info.propertyDetails.totalUnits != null)
+                      DetailRow(
+                        label:
+                            (d.info.propertyType ?? s.propertyType) ==
+                                PropertyKind.singleFamily
+                            ? 'Total houses'
+                            : 'Total units',
+                        value: '${d.info.propertyDetails.totalUnits}',
+                      ),
+                    DetailRow(
+                      label: 'Location',
+                      value:
+                          [
+                            s.city,
+                            s.state,
+                          ].whereType<String>().join(', ').isEmpty
+                          ? '—'
+                          : [s.city, s.state].whereType<String>().join(', '),
+                    ),
+                    if (s.plan != null)
+                      DetailRow(label: 'Plan', value: s.plan!),
                     DetailRow(label: 'Residents', value: '${s.residentCount}'),
-                    if (s.createdAt != null) DetailRow(label: 'Created', value: Fmt.date(s.createdAt)),
+                    if (s.createdAt != null)
+                      DetailRow(label: 'Created', value: Fmt.date(s.createdAt)),
                   ],
                 ),
               ),
               const SizedBox(height: Tokens.space5),
               _AdministrationView(
                 administration: d.administration,
-                onManage: () => _open(SuperSocietyAdministratorsScreen(societyId: s.id, societyName: s.name)),
+                onManage: () => _open(
+                  SuperSocietyAdministratorsScreen(
+                    societyId: s.id,
+                    societyName: s.name,
+                  ),
+                ),
               ),
               const SizedBox(height: Tokens.space5),
               const SectionLabel('Vendors'),
@@ -174,7 +227,12 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
                   icon: Icons2.vendors,
                   dense: true,
                   showChevron: true,
-                  onTap: () => _open(SuperSocietyVendorsScreen(societyId: s.id, societyName: s.name)),
+                  onTap: () => _open(
+                    SuperSocietyVendorsScreen(
+                      societyId: s.id,
+                      societyName: s.name,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: Tokens.space5),
@@ -200,11 +258,11 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
   }
 }
 
-/// Who runs the society, read from the saved records: administrators with their
-/// contact details, role, status and last sign-in, plus who created the society.
-/// "Manage" opens the screen where the Super Admin adds and manages administrators.
 class _AdministrationView extends StatelessWidget {
-  const _AdministrationView({required this.administration, required this.onManage});
+  const _AdministrationView({
+    required this.administration,
+    required this.onManage,
+  });
   final SocietyAdministration? administration;
   final VoidCallback onManage;
 
@@ -217,7 +275,12 @@ class _AdministrationView extends StatelessWidget {
     ),
   );
 
-  TextStyle get _muted => TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted, height: 1.4);
+  TextStyle get _muted => TextStyle(
+    fontFamily: Tokens.fontFamily,
+    fontSize: Tokens.typeSm,
+    color: Tokens.inkMuted,
+    height: 1.4,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -228,7 +291,12 @@ class _AdministrationView extends StatelessWidget {
         children: [
           const SectionLabel('Administration details'),
           const SizedBox(height: Tokens.space2),
-          Panel(child: Text('Could not load the administration details. Pull down to refresh.', style: _muted)),
+          Panel(
+            child: Text(
+              'Could not load the administration details. Pull down to refresh.',
+              style: _muted,
+            ),
+          ),
           const SizedBox(height: Tokens.space4),
           _label,
         ],
@@ -243,9 +311,20 @@ class _AdministrationView extends StatelessWidget {
           child: Column(
             children: [
               if (a.createdAt != null)
-                DetailRow(label: 'Created', value: [Fmt.date(a.createdAt), if (a.createdByName != null) 'by ${a.createdByName}'].join(' ')),
-              DetailRow(label: 'Administrators', value: '${a.administrators.length} (${a.administrators.where((x) => x.isActive).length} active)'),
-              if ((a.statusReason ?? '').isNotEmpty) DetailRow(label: 'Status note', value: a.statusReason!),
+                DetailRow(
+                  label: 'Created',
+                  value: [
+                    Fmt.date(a.createdAt),
+                    if (a.createdByName != null) 'by ${a.createdByName}',
+                  ].join(' '),
+                ),
+              DetailRow(
+                label: 'Administrators',
+                value:
+                    '${a.administrators.length} (${a.administrators.where((x) => x.isActive).length} active)',
+              ),
+              if ((a.statusReason ?? '').isNotEmpty)
+                DetailRow(label: 'Status note', value: a.statusReason!),
             ],
           ),
         ),
@@ -283,7 +362,11 @@ class _AdministratorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final muted = TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted);
+    final muted = TextStyle(
+      fontFamily: Tokens.fontFamily,
+      fontSize: Tokens.typeSm,
+      color: Tokens.inkMuted,
+    );
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -296,9 +379,19 @@ class _AdministratorCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(admin.name, style: TextStyle(fontFamily: Tokens.fontFamily, fontWeight: FontWeight.w600, color: Tokens.ink)),
                     Text(
-                      [if (admin.designation != null) admin.designation!, if (admin.roleName != null) admin.roleName!].join(' · '),
+                      admin.name,
+                      style: TextStyle(
+                        fontFamily: Tokens.fontFamily,
+                        fontWeight: FontWeight.w600,
+                        color: Tokens.ink,
+                      ),
+                    ),
+                    Text(
+                      [
+                        if (admin.designation != null) admin.designation!,
+                        if (admin.roleName != null) admin.roleName!,
+                      ].join(' · '),
                       style: muted,
                     ),
                   ],
@@ -309,14 +402,28 @@ class _AdministratorCard extends StatelessWidget {
           ),
           const SizedBox(height: Tokens.space3),
           const Hairline(),
-          if (admin.mobile != null) DetailRow(label: 'Mobile', value: Fmt.phone(admin.mobile)),
-          if (admin.email != null) DetailRow(label: 'Email', value: admin.email!),
-          DetailRow(label: 'Last sign-in', value: admin.lastLoginAt == null ? 'Never signed in' : Fmt.relative(admin.lastLoginAt)),
-          if (admin.addedAt != null) DetailRow(label: 'Added', value: Fmt.date(admin.addedAt)),
+          if (admin.mobile != null)
+            DetailRow(label: 'Mobile', value: Fmt.phone(admin.mobile)),
+          if (admin.email != null)
+            DetailRow(label: 'Email', value: admin.email!),
+          DetailRow(
+            label: 'Last sign-in',
+            value: admin.lastLoginAt == null
+                ? 'Never signed in'
+                : Fmt.relative(admin.lastLoginAt),
+          ),
+          if (admin.addedAt != null)
+            DetailRow(label: 'Added', value: Fmt.date(admin.addedAt)),
           if (admin.mustChangePassword)
             Padding(
               padding: const EdgeInsets.only(top: Tokens.space2),
-              child: Align(alignment: Alignment.centerLeft, child: const StatusBadge(label: 'Must change password', tone: Tone.warning)),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: const StatusBadge(
+                  label: 'Must change password',
+                  tone: Tone.warning,
+                ),
+              ),
             ),
         ],
       ),
@@ -334,7 +441,11 @@ class _PropertyView extends StatelessWidget {
       return Panel(
         child: Text(
           'No property details yet. Residents and the society admin see these once you add them.',
-          style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted),
+          style: TextStyle(
+            fontFamily: Tokens.fontFamily,
+            fontSize: Tokens.typeSm,
+            color: Tokens.inkMuted,
+          ),
         ),
       );
     }
@@ -344,13 +455,20 @@ class _PropertyView extends StatelessWidget {
         Panel(
           child: Column(
             children: [
-              if ((details.propertyName ?? '').isNotEmpty) DetailRow(label: 'Property', value: details.propertyName!),
-              if (details.totalTowers != null && details.totalTowers! > 0) DetailRow(label: 'Towers', value: '${details.totalTowers}'),
-              if (details.totalFloors != null && details.totalFloors! > 0) DetailRow(label: 'Max floors', value: '${details.totalFloors}'),
-              if (details.totalUnits != null) DetailRow(label: 'Units', value: '${details.totalUnits}'),
-              if ((details.parkingInfo ?? '').isNotEmpty) DetailRow(label: 'Parking', value: details.parkingInfo!),
-              if ((details.description ?? '').isNotEmpty) DetailRow(label: 'About', value: details.description!),
-              if ((details.notes ?? '').isNotEmpty) DetailRow(label: 'Notes', value: details.notes!),
+              if ((details.propertyName ?? '').isNotEmpty)
+                DetailRow(label: 'Property', value: details.propertyName!),
+              if (details.totalTowers != null && details.totalTowers! > 0)
+                DetailRow(label: 'Towers', value: '${details.totalTowers}'),
+              if (details.totalFloors != null && details.totalFloors! > 0)
+                DetailRow(label: 'Max floors', value: '${details.totalFloors}'),
+              if (details.totalUnits != null)
+                DetailRow(label: 'Units', value: '${details.totalUnits}'),
+              if ((details.parkingInfo ?? '').isNotEmpty)
+                DetailRow(label: 'Parking', value: details.parkingInfo!),
+              if ((details.description ?? '').isNotEmpty)
+                DetailRow(label: 'About', value: details.description!),
+              if ((details.notes ?? '').isNotEmpty)
+                DetailRow(label: 'Notes', value: details.notes!),
             ],
           ),
         ),
@@ -363,7 +481,8 @@ class _PropertyView extends StatelessWidget {
                   if (i > 0) const Hairline(),
                   ListRow(
                     title: details.towers[i].name,
-                    subtitle: '${details.towers[i].totalUnits} ${details.towers[i].totalUnits == 1 ? 'flat' : 'flats'}',
+                    subtitle:
+                        '${details.towers[i].totalUnits} ${details.towers[i].totalUnits == 1 ? 'flat' : 'flats'}',
                     icon: Icons2.tower,
                     dense: true,
                   ),
@@ -377,7 +496,8 @@ class _PropertyView extends StatelessWidget {
           Panel(
             child: DetailRow(
               label: 'Houses',
-              value: '${details.singleFamily!.totalHouses} · ${details.singleFamily!.labelAt(0)} … ${details.singleFamily!.labelAt(details.singleFamily!.totalHouses - 1)}',
+              value:
+                  '${details.singleFamily!.totalHouses} · ${details.singleFamily!.labelAt(0)} … ${details.singleFamily!.labelAt(details.singleFamily!.totalHouses - 1)}',
             ),
           ),
         ],
@@ -394,7 +514,14 @@ class _HospitalsView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (hospitals.isEmpty) {
       return Panel(
-        child: Text('No hospitals added.', style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted)),
+        child: Text(
+          'No hospitals added.',
+          style: TextStyle(
+            fontFamily: Tokens.fontFamily,
+            fontSize: Tokens.typeSm,
+            color: Tokens.inkMuted,
+          ),
+        ),
       );
     }
     return Panel(
@@ -406,7 +533,8 @@ class _HospitalsView extends StatelessWidget {
               title: hospitals[i].name,
               subtitle: [
                 Fmt.phone(hospitals[i].phone),
-                if (hospitals[i].distanceKm != null) '${hospitals[i].distanceKm} km',
+                if (hospitals[i].distanceKm != null)
+                  '${hospitals[i].distanceKm} km',
                 if (hospitals[i].open24x7) '24×7',
               ].join(' · '),
               icon: Icons2.emergency,
@@ -420,7 +548,11 @@ class _HospitalsView extends StatelessWidget {
 }
 
 class _PropertyEditScreen extends StatefulWidget {
-  const _PropertyEditScreen({required this.societyId, required this.societyName, required this.info});
+  const _PropertyEditScreen({
+    required this.societyId,
+    required this.societyName,
+    required this.info,
+  });
   final String societyId;
   final String societyName;
   final SocietyInfo info;
@@ -470,9 +602,17 @@ class _PropertyEditScreenState extends State<_PropertyEditScreen> {
           padding: const EdgeInsets.all(Tokens.space5),
           child: FilledButton(
             onPressed: _busy ? null : _save,
-            style: FilledButton.styleFrom(backgroundColor: Tokens.accent, foregroundColor: Tokens.accentOn, minimumSize: const Size.fromHeight(48)),
+            style: FilledButton.styleFrom(
+              backgroundColor: Tokens.accent,
+              foregroundColor: Tokens.accentOn,
+              minimumSize: const Size.fromHeight(48),
+            ),
             child: _busy
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                 : const Text('Save'),
           ),
         ),
@@ -482,7 +622,12 @@ class _PropertyEditScreenState extends State<_PropertyEditScreen> {
         children: [
           Text(
             'Only the platform team can change this. The society admin, residents and guards see it read-only. Towers and flats can be added, not removed.',
-            style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.inkMuted, height: 1.4),
+            style: TextStyle(
+              fontFamily: Tokens.fontFamily,
+              fontSize: Tokens.typeSm,
+              color: Tokens.inkMuted,
+              height: 1.4,
+            ),
           ),
           const SizedBox(height: Tokens.space5),
           PropertyInfoEditor(
@@ -491,13 +636,21 @@ class _PropertyEditScreenState extends State<_PropertyEditScreen> {
             initialHospitals: widget.info.hospitals,
             initialPropertyName: widget.societyName,
             initialPropertyType: widget.info.propertyType,
-            // Older societies may have no layout yet; the description and hospitals can still be saved.
-            layoutRequired: widget.info.propertyType != null || widget.info.propertyDetails.hasLayout,
+            layoutRequired:
+                widget.info.propertyType != null ||
+                widget.info.propertyDetails.hasLayout,
             lockType: widget.info.propertyType != null,
           ),
           if (_error != null) ...[
             const SizedBox(height: Tokens.space4),
-            Text(_error!, style: TextStyle(fontFamily: Tokens.fontFamily, fontSize: Tokens.typeSm, color: Tokens.danger)),
+            Text(
+              _error!,
+              style: TextStyle(
+                fontFamily: Tokens.fontFamily,
+                fontSize: Tokens.typeSm,
+                color: Tokens.danger,
+              ),
+            ),
           ],
           const SizedBox(height: Tokens.space6),
         ],

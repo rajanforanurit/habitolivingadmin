@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/resident.dart';
@@ -11,11 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Amenities the society offers, and how their bookings go.
-///
-/// Two tabs: the amenities themselves (create/edit/remove) and the booking
-/// log, where pending requests wait for a decision. Approving a booking here
-/// is the whole job — the resident already sees the slot availability.
 class AmenitiesScreen extends StatefulWidget {
   const AmenitiesScreen({super.key});
 

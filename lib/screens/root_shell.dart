@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/models/user.dart';
@@ -9,12 +9,6 @@ import 'admin/admin_shell.dart';
 import 'super_admin/super_admin_shell.dart';
 import 'change_password_screen.dart';
 
-/// Picks the shell for the signed-in role.
-///
-/// This app hosts two portals: the **Super Admin** portal (platform team) and
-/// the **society admin** portal. Residents and guards have their own APKs
-/// (habitoliving, habitoliving_guard), so any other account gets a "wrong app"
-/// screen instead of an empty dashboard.
 class RootShell extends StatelessWidget {
   const RootShell({super.key});
 
@@ -26,17 +20,11 @@ class RootShell extends StatelessWidget {
         final session = AppServices.instance.session;
         final identity = session.identity;
         if (identity == null) {
-          // The session vanished mid-flight (token revoked, password changed
-          // elsewhere): fall back to sign-in rather than a blank screen.
           return const LoginScreen();
         }
-        // An admin with a temporary or reset password must replace it before
-        // anything else (the backend refuses other calls until they do).
         if (identity.user.mustChangePassword && session.role.isAdmin) {
           return const ChangePasswordScreen(forced: true);
         }
-        // Two portals in one app: the platform team and a society's admins.
-        // The role comes from the verified session, never from the UI.
         return switch (session.role) {
           UserRole.superAdmin => const SuperAdminShell(),
           UserRole.societyAdmin => const AdminShell(),
@@ -47,7 +35,6 @@ class RootShell extends StatelessWidget {
   }
 }
 
-/// Shown when a resident / guard / super admin signs into the admin app.
 class _WrongAppScreen extends StatelessWidget {
   const _WrongAppScreen();
 
@@ -101,8 +88,6 @@ class _WrongAppScreen extends StatelessWidget {
   }
 }
 
-/// Log out from anywhere: clears the socket, drops the push token, returns to
-/// sign-in.
 Future<void> confirmAndLogout(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,

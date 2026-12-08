@@ -1,15 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Persisted user preferences.
-///
-/// Deliberately small: only the things that must survive a restart. Everything
-/// else (notification categories, delivery preferences) is owned by the backend
-/// through the profile API, so the app does not keep a second copy that can
-/// disagree.
-///
-/// Unknown or corrupt values fall back to a sane default rather than throwing:
-/// a preferences store must never be the reason the app fails to start.
 class Preferences extends ChangeNotifier {
   Preferences._();
   static final Preferences instance = Preferences._();
@@ -28,7 +19,6 @@ class Preferences extends ChangeNotifier {
   bool get onboardingSeen => _onboardingSeen;
   bool get loaded => _loaded;
 
-  /// Reads the store once at startup. Safe to call more than once.
   Future<void> load() async {
     if (_loaded) return;
     try {
@@ -36,9 +26,7 @@ class Preferences extends ChangeNotifier {
       _themeMode = _themeModeFrom(prefs.getString(_kThemeMode));
       _pushEnabled = prefs.getBool(_kPushEnabled) ?? true;
       _onboardingSeen = prefs.getBool(_kOnboardingSeen) ?? false;
-    } catch (_) {
-      // Keep the defaults.
-    }
+    } catch (_) {}
     _loaded = true;
     notifyListeners();
   }
@@ -50,7 +38,6 @@ class Preferences extends ChangeNotifier {
     await _write(_kThemeMode, mode.name);
   }
 
-  /// Cycles light → dark → system, which is what the settings row does.
   Future<void> cycleThemeMode() async {
     final next = switch (_themeMode) {
       ThemeMode.light => ThemeMode.dark,
@@ -82,22 +69,16 @@ class Preferences extends ChangeNotifier {
       } else {
         await prefs.setString(key, value as String);
       }
-    } catch (_) {
-      // A failed write must not break the setting in memory.
-    }
+    } catch (_) {}
   }
 
   static ThemeMode _themeModeFrom(String? value) => switch (value) {
     'light' => ThemeMode.light,
     'dark' => ThemeMode.dark,
-    // Light is the default: the app is designed light-first, and a resident who
-    // has never picked a mode should not land in a dark app just because their
-    // phone is in dark mode.
     _ => ThemeMode.light,
   };
 }
 
-/// A human label for the current theme mode, used by the settings row.
 extension ThemeModeLabel on ThemeMode {
   String get label => switch (this) {
     ThemeMode.light => 'Light',

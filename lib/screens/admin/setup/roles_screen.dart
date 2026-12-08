@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -11,11 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Roles: named, reusable sets of permissions.
-///
-/// A role is the answer to "what will this person do here" — helpdesk,
-/// accountant, security. System roles ship with the platform and cannot be
-/// renamed; only their permissions can change.
 class RolesScreen extends StatefulWidget {
   const RolesScreen({super.key});
 
@@ -187,8 +182,6 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// Create or edit a role. The permission catalogue is fetched from the backend
-/// so new permissions appear here without an app update.
 class RoleEditScreen extends StatefulWidget {
   const RoleEditScreen({super.key, this.role});
 

@@ -1,14 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../services/errors.dart';
 
 import '../icons.dart';
 import '../tokens.dart';
 
-/// Loading, empty and error states for a screen or a list.
-///
-/// Each screen has exactly one of these. The rule is that a list never shows a
-/// spinner in the middle of content: it shows skeleton rows while loading, a
-/// real empty state when there is nothing, and an error panel with a retry when
-/// the call failed.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -84,8 +80,6 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// A failed request. Shows the server message when there is one and a retry
-/// action, never a bare "something went wrong".
 class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
@@ -135,7 +129,7 @@ class ErrorState extends StatelessWidget {
             ),
             SizedBox(height: Tokens.space2),
             Text(
-              message,
+              friendlyError(message),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: Tokens.fontFamily,
@@ -158,10 +152,6 @@ class ErrorState extends StatelessWidget {
   }
 }
 
-/// Skeleton placeholder rows used while a list is loading.
-///
-/// A pulsing bar is a placeholder, not a spinner: it shows the shape of the
-/// content that is coming.
 class LoadingList extends StatefulWidget {
   const LoadingList({
     super.key,
@@ -247,7 +237,6 @@ class _LoadingListState extends State<LoadingList>
   }
 }
 
-/// A centred spinner for a full-screen wait (app start, auth).
 class LoadingPage extends StatelessWidget {
   const LoadingPage({super.key, this.label});
 

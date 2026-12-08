@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
 import 'package:habitoliving_shared/models/json.dart';
@@ -13,12 +13,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import 'widgets/paged_list.dart';
 
-/// Documents: personal files plus the society's published set.
-///
-/// Personal documents are the resident's own records (lease, ID, society NOC);
-/// society documents are what the committee publishes (by-laws, minutes,
-/// invoices). They are separated because they have different owners and
-/// different rules, and mixing them makes both harder to find.
 class DocumentsScreen extends StatefulWidget {
   const DocumentsScreen({super.key});
 

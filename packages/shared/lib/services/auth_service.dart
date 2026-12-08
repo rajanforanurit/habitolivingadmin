@@ -1,21 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-import '../config.dart';
 import '../models/json.dart';
 import '../models/user.dart';
 import 'api_client.dart';
 
 enum AuthStatus { unknown, unauthenticated, authenticated }
 
-/// Backend-backed auth service.
-///
-/// Covers the whole Authentication section of the API (13 routes):
-/// password login, OTP login, registration, forgot/reset/change password,
-/// `/auth/me`, society switching, society search and society registration.
-///
-/// The session is a single object: [identity] is the source of truth for the
-/// current user, their memberships and the active society. Everything else
-/// (session cache, membership switching, flat pickers) reads from here.
 class AuthService {
   AuthService._();
   static final AuthService instance = AuthService._();
@@ -29,16 +19,8 @@ class AuthService {
   AuthIdentity? _identity;
   AuthIdentity? get identity => _identity;
 
-  /// Set when [restoreSession] found stored tokens but could not validate
-  /// them because the backend was unreachable (network error). The app still
-  /// falls back to the login screen (never a black screen), and the stored
-  /// tokens are kept so a later launch can retry the validation.
   String? startupConnectivityError;
 
-  // ------------------------------------------------------------- lifecycle
-
-  /// Called once at app start: restore stored tokens and validate the
-  /// session against `/auth/me`.
   Future<void> restoreSession() async {
     final hasTokens = await _api.restoreTokens();
     if (!hasTokens) {
@@ -47,33 +29,25 @@ class AuthService {
     }
     try {
       _identity = await me();
-      // If the resident has been approved to a society AFTER they last logged
-      // in, their token was issued without a society context (sid). The
-      // backend's requireSociety middleware then rejects every society-scoped
-      // route with "No active society context". Fix: switch to the first
-      // ACTIVE society so a new token with sid is issued.
       await _ensureSocietyContext();
       status.value = AuthStatus.authenticated;
+    } on ApiNetworkException {
+      startupConnectivityError = kNetworkErrorMessage;
+      _identity = null;
+      status.value = AuthStatus.unauthenticated;
     } on ApiException {
-      // Server responded: the session is invalid (expired/revoked).
       await _api.clearTokens();
       _identity = null;
       startupConnectivityError = null;
       status.value = AuthStatus.unauthenticated;
     } catch (e) {
-      // SocketException/ClientException/timeout: the server is unreachable.
-      // Never crash the app at startup (that produced the black screen).
       debugPrint('Session restore failed (network): $e');
-      final base = Uri.parse(kApiBaseUrl);
-      startupConnectivityError =
-          'Cannot reach the server at ${base.host}:${base.port}.'
-          '\nIs the backend running? Then run: adb reverse tcp:4000 tcp:4000';
+      startupConnectivityError = kNetworkErrorMessage;
       _identity = null;
       status.value = AuthStatus.unauthenticated;
     }
   }
 
-  /// Re-fetch the identity without changing the session (pull to refresh).
   Future<AuthIdentity> refreshIdentity() async {
     final identity = await me();
     _identity = identity;
@@ -81,11 +55,10 @@ class AuthService {
     return identity;
   }
 
-  /// If the current token has no society context but the resident has an
-  /// ACTIVE society, call switch-society to get a token with the society
-  /// context (sid). This runs after restoreSession and refreshIdentity so
-  /// residents approved after login can access society-scoped routes.
+  bool _ensuringSociety = false;
+
   Future<void> _ensureSocietyContext() async {
+    if (_ensuringSociety) return;
     final identity = _identity;
     if (identity == null) return;
     if (identity.activeSocietyId != null) {
@@ -100,18 +73,17 @@ class AuthService {
       return;
     }
     debugPrint('Auto-switch: switching to ${active.first.societyId} (${active.first.societyName})');
+    _ensuringSociety = true;
     try {
       await switchSociety(active.first.societyId);
       debugPrint('Auto-switch: success, new token has society context');
     } catch (e) {
       debugPrint('Auto-switch failed: $e');
+    } finally {
+      _ensuringSociety = false;
     }
   }
 
-  // ------------------------------------------------------------------ login
-
-  /// Login with mobile/email + password.
-  /// `societyId` is only needed when the account belongs to multiple societies.
   Future<void> loginWithPassword(
     String identifier,
     String password, {
@@ -129,7 +101,6 @@ class AuthService {
     await _applyLoginResponse(data);
   }
 
-  /// Step 1 of OTP login. The backend echoes `devOtp` outside production.
   Future<OtpRequestResult> requestOtp(
     String mobile, {
     OtpPurpose purpose = OtpPurpose.login,
@@ -147,7 +118,6 @@ class AuthService {
     );
   }
 
-  /// Step 2 of OTP login.
   Future<void> loginWithOtp(
     String mobile,
     String otp, {
@@ -165,7 +135,6 @@ class AuthService {
     await _applyLoginResponse(data);
   }
 
-  /// Register a new user account with an OTP that was requested for REGISTER.
   Future<void> register({
     required String name,
     required String mobile,
@@ -187,13 +156,9 @@ class AuthService {
     await _applyLoginResponse(data);
   }
 
-  // -------------------------------------------------------------- passwords
-
-  /// Request a password-reset OTP for a mobile number.
   Future<OtpRequestResult> requestPasswordReset(String mobile) =>
       requestOtp(mobile, purpose: OtpPurpose.resetPassword);
 
-  /// Complete a password reset with the OTP and a new password.
   Future<void> resetPassword({
     required String mobile,
     required String otp,
@@ -206,10 +171,6 @@ class AuthService {
     );
   }
 
-  /// Change the password for the signed-in account.
-  ///
-  /// The backend revokes every session when the password changes, so the caller
-  /// must re-login afterwards.
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -220,15 +181,11 @@ class AuthService {
     );
   }
 
-  // ------------------------------------------------------------------ me
-
-  /// Fetch the current identity (user + society memberships + permissions).
   Future<AuthIdentity> me() async {
     final data = await _api.get('/auth/me');
     return AuthIdentity.fromJson(reqMap(data, field: 'data'));
   }
 
-  /// Switch the active society; the backend issues fresh tokens scoped to it.
   Future<void> switchSociety(String societyId) async {
     final data = await _api.post(
       '/auth/switch-society',
@@ -237,7 +194,6 @@ class AuthService {
     await _applyLoginResponse(data);
   }
 
-  /// Logout the current session (best-effort) and clear local state.
   Future<void> logout() async {
     try {
       await _api.post(
@@ -252,13 +208,6 @@ class AuthService {
     status.value = AuthStatus.unauthenticated;
   }
 
-  // ------------------------------------------------------------- societies
-
-  /// Search active societies by name or code, for the join flow.
-  ///
-  /// The backend expects the query parameter `q` (schema `societySearchQuery`),
-  /// not `search` — sending the wrong key returned a 422 that the UI showed as
-  /// "Request validation failed".
   Future<List<SocietySearchResult>> searchSocieties(String query) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
@@ -271,24 +220,21 @@ class AuthService {
     ).map(SocietySearchResult.fromJson).toList(growable: false);
   }
 
-  // -------------------------------------------------------------- private
-
   Future<void> _applyLoginResponse(dynamic data) async {
     final map = reqMap(data, field: 'data');
     final tokens = AuthTokens.fromJson(map);
     await _api.saveTokens(tokens);
-    // Prefer /auth/me for a canonical identity (includes activeSocietyId).
     try {
       _identity = await me();
     } on ApiException {
       _identity = AuthIdentity.fromJson(map);
     }
+    await _ensureSocietyContext();
     startupConnectivityError = null;
     status.value = AuthStatus.authenticated;
   }
 }
 
-/// The purpose of an OTP request, matching the backend `OtpPurpose` enum.
 enum OtpPurpose {
   register,
   login,
@@ -301,7 +247,6 @@ enum OtpPurpose {
   };
 }
 
-/// The result of requesting an OTP.
 class OtpRequestResult {
   const OtpRequestResult({
     required this.message,
@@ -312,14 +257,11 @@ class OtpRequestResult {
   final String message;
   final int expiresInSeconds;
 
-  /// Only present outside production (EXPOSE_DEV_OTP). Use to pre-fill the
-  /// OTP field during development.
   final String? devOtp;
 
   bool get hasDevOtp => devOtp != null && devOtp!.isNotEmpty;
 }
 
-/// A society returned by the public search or registration endpoint.
 class SocietySearchResult {
   const SocietySearchResult({
     required this.id,
@@ -356,7 +298,6 @@ class SocietySearchResult {
   final String? type;
   final String? status;
 
-  /// "Patna, Bihar" when the city is known.
   String? get location {
     final parts = [
       city,

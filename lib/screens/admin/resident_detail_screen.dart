@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/society.dart';
@@ -10,13 +10,6 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// One resident, in full: their flat, their membership state, and the three
-/// decisions an admin can make about them.
-///
-/// Approve and deactivate are separate because they are different sentences:
-/// "you are allowed in" versus "you are not allowed in any more". Rejecting is a
-/// third thing again — it needs a reason, because the person is standing at the
-/// gate holding a phone.
 class ResidentDetailScreen extends StatefulWidget {
   const ResidentDetailScreen({super.key, required this.resident});
 
@@ -149,6 +142,57 @@ class _ResidentDetailScreenState extends State<ResidentDetailScreen> {
                       color: Tokens.inkMuted,
                     ),
                   ),
+                ],
+              ),
+            ),
+          ),
+
+          SizedBox(height: Tokens.space4),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
+            child: Panel(
+              child: Column(
+                children: [
+                  if (r.towerName != null)
+                    DetailRow(label: 'Tower', value: r.towerName!),
+                  DetailRow(
+                    label: 'Flat / unit',
+                    value: r.flat?.label ?? 'Not assigned',
+                  ),
+                  DetailRow(
+                    label: pending ? 'Requested as' : 'Resident type',
+                    value: r.residentType,
+                  ),
+                  if (!r.isOwner)
+                    DetailRow(
+                      label: 'Flat owner',
+                      value: r.ownerName == null
+                          ? 'No registered owner yet'
+                          : [
+                              r.ownerName!,
+                              if (r.ownerMobile != null)
+                                Fmt.phone(r.ownerMobile),
+                            ].join(' · '),
+                    ),
+                  if (r.mobile.isNotEmpty)
+                    DetailRow(label: 'Mobile', value: Fmt.phone(r.mobile)),
+                  if (r.email != null)
+                    DetailRow(label: 'Email', value: r.email!),
+                  if (r.joinedAt != null)
+                    DetailRow(
+                      label: 'Requested on',
+                      value: Fmt.date(r.joinedAt),
+                    ),
+                  if (r.approvedAt != null)
+                    DetailRow(
+                      label: 'Approved on',
+                      value: Fmt.date(r.approvedAt),
+                    ),
+                  if ((r.rejectionReason ?? '').isNotEmpty)
+                    DetailRow(
+                      label: 'Rejection reason',
+                      value: r.rejectionReason!,
+                    ),
                 ],
               ),
             ),

@@ -1,16 +1,3 @@
-/// In-app updater — self-contained module.
-///
-/// Checks GitHub for the newest release APK, compares versions, and offers a
-/// download + install flow (Android opens the system install prompt; the user
-/// always taps "Install" once — silent self-updates are Play-Store-only).
-///
-/// ## Removing this feature
-/// Everything lives in this folder plus three one-line touches elsewhere:
-///   1. `pubspec.yaml`        — the `package_info_plus` dependency
-///   2. `AndroidManifest.xml` — the `REQUEST_INSTALL_PACKAGES` permission
-///   3. `lib/main.dart`       — `UpdateService.instance.init()` + the banner
-///
-/// Delete `lib/updates/`, revert those three touches, done.
 library;
 
 import 'dart:async';
@@ -22,23 +9,11 @@ import 'package:http/http.dart' as http;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Where update metadata comes from. A public GitHub repo's "latest release":
-/// the tag is the version (e.g. `v1.11.21`) and the first `.apk` asset is the
-/// download. Override with `--dart-define=UPDATE_REPO=owner/name` if the app
-/// moves to a different repo.
 const String _updateRepo = String.fromEnvironment(
   'UPDATE_REPO',
   defaultValue: 'rajanforanurit/habitoliving',
 );
 
-/// A read-only GitHub token with access to the (private) updates repo, so the
-/// app can read releases and download the APK without the user being logged in.
-///
-/// Security: this is a fine-grained, read-only token scoped to the single
-/// repo (Contents:Read). It is embedded in the APK and therefore extractable —
-/// acceptable because it grants nothing beyond reading this repo's releases.
-/// If the repo ever goes public, remove this constant (the API works without it).
-/// Override with --dart-define=GITHUB_UPDATE_TOKEN=... for CI builds.
 const String _githubToken = String.fromEnvironment('GITHUB_UPDATE_TOKEN');
 
 Map<String, String> get _githubHeaders => {
@@ -46,7 +21,6 @@ Map<String, String> get _githubHeaders => {
   if (_githubToken.isNotEmpty) 'Authorization': 'Bearer $_githubToken',
 };
 
-/// A newer version is available on GitHub.
 class UpdateInfo {
   const UpdateInfo({
     required this.version,
@@ -54,27 +28,15 @@ class UpdateInfo {
     required this.releaseNotes,
   });
 
-  /// Version without the leading `v` (e.g. `1.11.21`).
   final String version;
 
-  /// Direct download URL of the release APK asset.
   final String downloadUrl;
 
-  /// Release body, shown in the update dialog. May be empty.
   final String releaseNotes;
 }
 
-/// Which step of the update flow we are in.
 enum UpdateStatus { idle, checking, available, downloading, readyToInstall, error }
 
-/// The updater: version check, APK download, install trigger.
-///
-/// Design notes:
-/// - The check is cached in memory for [checkInterval] so we do not hit the
-///   GitHub API on every launch (unauthenticated GitHub API is rate-limited to
-///   60 requests/hour per IP).
-/// - Downloads go to the app's cache dir, so Android's package installer can
-///   read them via a content:// FileProvider URI.
 class UpdateService extends ChangeNotifier {
   UpdateService._();
   static final UpdateService instance = UpdateService._();
@@ -85,22 +47,18 @@ class UpdateService extends ChangeNotifier {
   UpdateInfo? _info;
   UpdateInfo? get info => _info;
 
-  /// Human-readable error for the last failure (null when fine).
   String? _error;
   String? get error => _error;
 
-  /// Downloaded APK path once [UpdateStatus.readyToInstall] is reached.
   String? _apkPath;
   String? get apkPath => _apkPath;
 
-  /// Last check time, so rapid restarts do not re-hit GitHub.
   DateTime? _lastChecked;
 
   static const Duration checkInterval = Duration(hours: 6);
 
   bool _initialised = false;
 
-  /// Load the installed version. Call once at startup (safe before runApp).
   Future<void> init() async {
     if (_initialised) return;
     _initialised = true;
@@ -120,10 +78,6 @@ class UpdateService extends ChangeNotifier {
     }
   }
 
-  /// Whether [version] is strictly newer than [current].
-  ///
-  /// Compares dotted integers, so `1.11.21` > `1.11.20` and `1.12.0` > `1.11.99`.
-  /// A version we cannot parse is treated as not newer (never downgrade).
   static bool isNewer(String current, String candidate) {
     List<int>? a;
     List<int>? b;
@@ -142,9 +96,6 @@ class UpdateService extends ChangeNotifier {
     return false;
   }
 
-  /// Check GitHub for a newer release. No-op while a download is in progress.
-  ///
-  /// Returns the update info when an update is available, otherwise null.
   Future<UpdateInfo?> check() async {
     if (_status == UpdateStatus.downloading) return _info;
     if (_lastChecked != null &&
@@ -212,8 +163,6 @@ class UpdateService extends ChangeNotifier {
     }
   }
 
-  /// Download the update APK. After this completes the status becomes
-  /// [UpdateStatus.readyToInstall] and [apkPath] points at the file.
   Future<bool> download() async {
     final info = _info;
     if (info == null) return false;
@@ -244,7 +193,6 @@ class UpdateService extends ChangeNotifier {
     }
   }
 
-  /// Reset back to idle (e.g. the user dismissed the prompt).
   void dismiss() {
     _status = UpdateStatus.idle;
     _error = null;

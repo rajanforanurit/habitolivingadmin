@@ -1,19 +1,9 @@
-// In-app updater — the "Update available" banner shown above the app.
-//
-// Self-contained: the only touch outside lib/updates/ is a single line in
-// lib/app.dart mounting this widget. Delete this file and that line to
-// remove the banner.
-
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'update_install.dart';
 import 'update_service.dart';
 
-/// A slim banner that appears above the app body when a newer version is
-/// available. Tapping "Update" opens a dialog *on top of the current screen*
-/// (not a new route) so the user does not lose their place. "Later" hides the
-/// banner until the next check (6h) or restart.
 class UpdateBanner extends StatefulWidget {
   const UpdateBanner({super.key, required this.child});
 
@@ -46,8 +36,6 @@ class _UpdateBannerState extends State<UpdateBanner> {
     final info = UpdateService.instance.info;
     if (info == null) return;
     debugPrint('UpdateBanner: opening dialog for ${info.version}');
-    // Use the root navigator so the dialog appears above the current screen
-    // regardless of which tab/route is active, without replacing it.
     final navigator = Navigator.of(context, rootNavigator: true);
     showDialog<void>(
       context: navigator.context,
@@ -165,16 +153,15 @@ class _UpdateBannerState extends State<UpdateBanner> {
   Widget build(BuildContext context) {
     final status = UpdateService.instance.status;
     final info = UpdateService.instance.info;
-    debugPrint('UpdateBanner.build: status=$status info=${info?.version} dismissed=$_dismissed');
+    debugPrint(
+      'UpdateBanner.build: status=$status info=${info?.version} dismissed=$_dismissed',
+    );
     if (_dismissed || status != UpdateStatus.available || info == null) {
       return widget.child;
     }
     debugPrint('UpdateBanner: RENDERING banner for ${info.version}');
     return Column(
       children: [
-        // Simple banner row (no Material wrapper — MaterialApp.builder already
-        // provides a Material ancestor, and wrapping in another Material here
-        // was causing the banner to not render/expose correctly).
         Container(
           width: double.infinity,
           color: Tokens.accentTint,
@@ -233,9 +220,6 @@ class _UpdateBannerState extends State<UpdateBanner> {
             ),
           ),
         ),
-        // The app itself. Expanded so it takes all remaining space below the
-        // banner (without it, Column would give the child unbounded height and
-        // the app would render empty).
         Expanded(child: widget.child),
       ],
     );

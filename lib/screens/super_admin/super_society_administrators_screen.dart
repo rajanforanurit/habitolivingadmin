@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -11,14 +11,6 @@ import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/future_body.dart';
 
-/// Administrators of one society: the people who can run it.
-///
-/// Super Admin only. Society admins can no longer add or manage other
-/// administrators; the platform team does it here.
-///
-/// Creating an admin sends them an account (mobile + temporary password) that
-/// they must rotate at first sign-in. Deactivating revokes their sessions
-/// immediately; it does not delete their history.
 class SuperSocietyAdministratorsScreen extends StatefulWidget {
   const SuperSocietyAdministratorsScreen({
     super.key,
@@ -311,7 +303,6 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// Adds an administrator to one society (Super Admin only).
 class SuperAdminCreateScreen extends StatefulWidget {
   const SuperAdminCreateScreen({
     super.key,

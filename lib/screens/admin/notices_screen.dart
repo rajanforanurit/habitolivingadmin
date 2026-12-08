@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
@@ -9,15 +9,11 @@ import 'package:habitoliving_shared/services/format.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
+import 'package:habitoliving_shared/ui/widgets/attachments.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-/// Notices: announcements to the whole society.
-///
-/// A notice goes through three states — DRAFT (written, nobody has seen it),
-/// PUBLISHED (everyone sees it), and back to DRAFT if retracted. Deleting is
-/// the last resort; pausing is the usual move.
 class NoticesScreen extends StatefulWidget {
   const NoticesScreen({super.key});
 
@@ -174,6 +170,14 @@ class _Card extends StatelessWidget {
                   ),
                 ),
               ),
+              // Pin: this notice has files attached.
+              if (notice.hasAttachments) ...[
+                const SizedBox(width: Tokens.space2),
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: AttachmentPin(count: notice.attachments.length),
+                ),
+              ],
               const SizedBox(width: Tokens.space2),
               StatusBadge.forStatus(
                 notice.status,
@@ -196,6 +200,10 @@ class _Card extends StatelessWidget {
               color: Tokens.inkMuted,
             ),
           ),
+          if (notice.hasAttachments) ...[
+            const SizedBox(height: Tokens.space3),
+            AttachmentList(attachments: notice.attachments),
+          ],
           const SizedBox(height: Tokens.space3),
           Row(
             children: [
@@ -207,7 +215,10 @@ class _Card extends StatelessWidget {
                     try {
                       await AppServices.instance.admin.publishNotice(notice.id);
                       if (context.mounted) {
-                        showMessage(context, 'Published to every resident.');
+                        showMessage(
+                          context,
+                          'Published. Residents get a notification.',
+                        );
                       }
                       onChanged();
                     } catch (e) {
@@ -293,9 +304,13 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
   String _type = 'ANNOUNCEMENT';
   final Set<String> _towerIds = {};
   List<Tower>? _towers;
-  bool _publish = false;
+  bool _publish = true;
   bool _busy = false;
   String? _error;
+
+  /// Uploaded attachment ids (PDF, Excel, images).
+  List<String> _attachmentIds = const [];
+  bool _uploading = false;
 
   static final _types = <(String, String)>[
     ('ANNOUNCEMENT', 'Announcement'),
@@ -339,6 +354,7 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
         body: _body.text.trim(),
         type: _type,
         towerIds: _towerIds.isEmpty ? null : _towerIds.toList(),
+        attachmentIds: _attachmentIds,
         publish: _publish,
       );
       if (!mounted) return;
@@ -392,6 +408,17 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
                   labelText: 'Body',
                   alignLabelWithHint: true,
                 ),
+              ),
+            ),
+            SizedBox(height: Tokens.space5),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+              child: AttachmentPicker(
+                enabled: !_busy,
+                onChanged: (ids) => setState(() => _attachmentIds = ids),
+                onBusyChanged: (busy) {
+                  if (mounted) setState(() => _uploading = busy);
+                },
               ),
             ),
             SizedBox(height: Tokens.space5),
@@ -561,7 +588,7 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
             Padding(
               padding: EdgeInsets.symmetric(horizontal: Tokens.space4),
               child: FilledButton(
-                onPressed: _busy ? null : _save,
+                onPressed: (_busy || _uploading) ? null : _save,
                 style: FilledButton.styleFrom(
                   backgroundColor: Tokens.accent,
                   minimumSize: const Size.fromHeight(Tokens.controlHeight),
@@ -575,7 +602,11 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
                           color: Tokens.accentOn,
                         ),
                       )
-                    : Text(_publish ? 'Publish notice' : 'Save draft'),
+                    : Text(
+                        _uploading
+                            ? 'Uploading attachments…'
+                            : (_publish ? 'Publish notice' : 'Save draft'),
+                      ),
               ),
             ),
           ],

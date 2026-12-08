@@ -6,8 +6,6 @@ import 'package:image_picker/image_picker.dart';
 
 import 'api/files_api.dart';
 
-/// Why a file is being uploaded — mirrors the backend `FilePurpose` enum so
-/// the server can validate type and retention.
 enum UploadPurpose {
   profile,
   verification,
@@ -34,7 +32,6 @@ extension UploadPurposeWire on UploadPurpose {
   };
 }
 
-/// A file the user picked, held in memory.
 class PickedFile {
   const PickedFile({
     required this.name,
@@ -48,13 +45,11 @@ class PickedFile {
   final String mimeType;
   final int sizeBytes;
 
-  static const int maxBytes = 5 * 1024 * 1024; // backend MAX_UPLOAD_MB = 5
+  static const int maxBytes = 5 * 1024 * 1024;
 
   bool get tooLarge => sizeBytes > maxBytes;
 }
 
-/// Raised when picking or validating fails. The message is meant to be shown
-/// to the user as-is.
 class MediaException implements Exception {
   MediaException(this.message);
   final String message;
@@ -63,21 +58,12 @@ class MediaException implements Exception {
   String toString() => message;
 }
 
-/// One place for camera, gallery and document picking: validation, size caps,
-/// mime inference and the upload call itself.
-///
-/// Deliberately not a singleton of state — every call is independent, so a
-/// screen never holds a half-picked file across a rebuild.
 class MediaService {
   MediaService(this._files);
   final FilesApi _files;
 
   final ImagePicker _picker = ImagePicker();
 
-  /// Picks an image from the camera.
-  ///
-  /// Returns null when the user cancels the camera. Throws [MediaException]
-  /// when permission is denied or the file exceeds the cap.
   Future<PickedFile?> fromCamera({int maxSide = 1920, int quality = 85}) async {
     XFile? shot;
     try {
@@ -94,7 +80,6 @@ class MediaService {
     return _readImage(shot);
   }
 
-  /// Picks an image from the gallery (a single image).
   Future<PickedFile?> fromGallery({
     int maxSide = 1920,
     int quality = 85,
@@ -114,7 +99,6 @@ class MediaService {
     return _readImage(image);
   }
 
-  /// Picks any number of images from the gallery.
   Future<List<PickedFile>> imagesFromGallery({
     int maxSide = 1920,
     int quality = 85,
@@ -138,7 +122,6 @@ class MediaService {
     return out;
   }
 
-  /// Picks a document (PDF or an image) from the file system.
   Future<PickedFile?> document({
     List<String> allowedExtensions = const [
       'pdf',
@@ -182,7 +165,6 @@ class MediaService {
     );
   }
 
-  /// Uploads [file] and returns the backend file id.
   Future<String> upload(
     PickedFile file, {
     required UploadPurpose purpose,
@@ -197,6 +179,79 @@ class MediaService {
       bytes: file.bytes,
       fileName: file.name,
       purpose: purpose.wire,
+      mimeType: file.mimeType,
+    );
+  }
+
+  /// File types accepted as post / notice attachments.
+  static const List<String> attachmentExtensions = [
+    'pdf',
+    'xls',
+    'xlsx',
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'gif',
+    'heic',
+  ];
+
+  /// Per-file limit for attachments (backend MAX_UPLOAD_MB defaults to 10).
+  static const int attachmentMaxBytes = 10 * 1024 * 1024;
+
+  /// Picks one or more attachments (PDF, Excel, images) from the device.
+  Future<List<PickedFile>> attachments({int maxFiles = 10}) async {
+    FilePickerResult? result;
+    try {
+      result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: attachmentExtensions,
+        allowMultiple: true,
+        withData: true,
+      );
+    } on PlatformException catch (e) {
+      throw MediaException(_readPermissionMessage(e.message ?? e.code));
+    }
+    final picked = result?.files ?? const <PlatformFile>[];
+    final out = <PickedFile>[];
+    for (final file in picked.take(maxFiles)) {
+      final bytes =
+          file.bytes ??
+          (file.path == null ? null : await File(file.path!).readAsBytes());
+      if (bytes == null) {
+        throw MediaException('Could not read ${file.name}.');
+      }
+      if (bytes.length > attachmentMaxBytes) {
+        throw MediaException(
+          '${file.name} is too large '
+          '(${(bytes.length / 1024 / 1024).toStringAsFixed(1)} MB). '
+          'The limit is 10 MB per file.',
+        );
+      }
+      final name = file.name.isEmpty ? 'attachment' : file.name;
+      out.add(
+        PickedFile(
+          name: name,
+          bytes: bytes,
+          mimeType: _mimeForExtension(name),
+          sizeBytes: bytes.length,
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// Uploads one attachment and returns its file id.
+  Future<String> uploadAttachment(PickedFile file) async {
+    if (file.sizeBytes > attachmentMaxBytes) {
+      throw MediaException(
+        '${file.name} is too large. The limit is 10 MB per file.',
+      );
+    }
+    return _files.upload(
+      bytes: file.bytes,
+      fileName: file.name,
+      purpose: UploadPurpose.document.wire,
       mimeType: file.mimeType,
     );
   }
@@ -249,6 +304,11 @@ class MediaService {
       'webp' => 'image/webp',
       'gif' => 'image/gif',
       'heic' => 'image/heic',
+      'heif' => 'image/heif',
+      'bmp' => 'image/bmp',
+      'xls' => 'application/vnd.ms-excel',
+      'xlsx' =>
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'pdf' => 'application/pdf',
       _ => 'application/octet-stream',
     };

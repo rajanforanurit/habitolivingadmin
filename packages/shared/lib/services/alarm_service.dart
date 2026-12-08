@@ -8,29 +8,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_services.dart';
 import 'socket_service.dart';
 
-/// Everything tunable about the society alarm in one place.
 class AlarmConfig {
   AlarmConfig._();
 
-  /// Sound played on a resident's device when an alarm arrives.
-  ///
-  /// PLACEHOLDER: drop the real beep at `assets/sounds/alarm_beep.mp3` (and make
-  /// sure `assets/sounds/` is listed under `flutter: assets:` in pubspec.yaml).
-  /// Until the file exists the app falls back to the system alert sound, so
-  /// nothing breaks. To use a different file or name, change only this line.
   static const String soundAsset = 'sounds/alarm_beep.mp3';
 
-  /// Minimum gap between two alarms from the same device.
   static const Duration cooldown = Duration(minutes: 5);
 
-  /// How long the raise button must be held before it fires.
   static const Duration holdToConfirm = Duration(seconds: 2);
 
-  /// Payload `scope` that marks a society-wide resident alarm.
   static const String societyScope = 'SOCIETY';
 }
 
-/// An alarm raised by a neighbour, as delivered over the socket.
 class SocietyAlarm {
   const SocietyAlarm({
     required this.id,
@@ -62,16 +51,6 @@ class SocietyAlarm {
   final String? raisedByName;
 }
 
-/// Raising and receiving the society alarm.
-///
-/// Sending is guarded twice: the UI asks for a deliberate hold, and this service
-/// enforces a cool-down that survives an app restart. The server should apply
-/// its own rate limit as well; the client one is a convenience, not security.
-///
-/// Receiving only reacts to events that are (a) marked `scope: SOCIETY`, (b) for
-/// the society the user is currently in, and (c) not raised by the user. The
-/// server is responsible for sending an alarm only to the right society's
-/// sockets; check (b) is defence in depth.
 class AlarmService extends ChangeNotifier {
   AlarmService._();
   static final AlarmService instance = AlarmService._();
@@ -86,7 +65,6 @@ class AlarmService extends ChangeNotifier {
 
   bool get isSending => _sending;
 
-  /// Time left before another alarm may be sent, or zero.
   Duration get cooldownRemaining {
     final last = _lastRaisedAt;
     if (last == null) return Duration.zero;
@@ -106,13 +84,10 @@ class AlarmService extends ChangeNotifier {
         _lastRaisedAt = DateTime.fromMillisecondsSinceEpoch(ms);
       }
     } catch (_) {
-      // No stored cool-down: start clean.
     }
     notifyListeners();
   }
 
-  /// Sends the alarm. Throws on failure, so the caller can show the error and
-  /// the cool-down is *not* consumed by a failed attempt.
   Future<void> raise({String? flatLabel, String? message}) async {
     await load();
     if (!canRaise) {
@@ -130,7 +105,6 @@ class AlarmService extends ChangeNotifier {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setInt(_kLastRaised, _lastRaisedAt!.millisecondsSinceEpoch);
       } catch (_) {
-        // In-memory cool-down still applies for this run.
       }
     } finally {
       _sending = false;
@@ -138,7 +112,6 @@ class AlarmService extends ChangeNotifier {
     }
   }
 
-  /// Subscribes to incoming alarms. Returns a handle that cancels it.
   void Function() listen(void Function(SocietyAlarm alarm) onAlarm) {
     void handle(RealtimeEvent event) {
       if (event.data['scope'] != AlarmConfig.societyScope) return;
@@ -147,12 +120,12 @@ class AlarmService extends ChangeNotifier {
       final session = AppServices.instance.session;
       if (alarm.societyId != null &&
           alarm.societyId != session.activeSocietyId) {
-        return; // Another society's alarm: never show it.
+        return;
       }
       if (alarm.raisedById != null && alarm.raisedById == session.user?.id) {
-        return; // Your own alarm: you already got the confirmation.
+        return;
       }
-      if (!_seen.add(alarm.id)) return; // Delivered twice (socket + replay).
+      if (!_seen.add(alarm.id)) return;
       if (_seen.length > 50) _seen.remove(_seen.first);
 
       onAlarm(alarm);
@@ -170,10 +143,6 @@ class AlarmService extends ChangeNotifier {
     };
   }
 
-  /// Plays the alert on this device.
-  ///
-  /// Uses the bundled beep when present, otherwise the system alert sound plus a
-  /// vibration, so an alarm is never silent just because the asset is missing.
   Future<void> playAlert() async {
     unawaited(HapticFeedback.heavyImpact());
     try {

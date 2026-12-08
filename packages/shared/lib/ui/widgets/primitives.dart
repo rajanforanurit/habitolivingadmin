@@ -1,22 +1,9 @@
-// Layout primitives (Row, Column, Padding, InkWell, Text) come from Flutter's
-// widget layer. shadcn is aliased because it re-exports several of the same
-// names with different semantics.
-// Flutter's widget + material layers supply layout primitives and InkWell.
-// `widgets.dart` is imported first so that where shadcn re-exports a name
-// (Card, Button, Scaffold, Row) the Flutter one is shadowed by the shadcn one
-// only if it is also exported; to keep that unambiguous we hide the shadcn
-// layout re-exports that collide and let Flutter own structure.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../icons.dart';
 import '../spacing.dart';
 import '../tokens.dart';
 
-/// A sentence-case section label.
-///
-/// Small, faint and quiet. This replaces the all-caps tracked eyebrow that
-/// reads as generated scaffolding; a label says what the group is and nothing
-/// more.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key, this.trailing});
 
@@ -45,7 +32,6 @@ class SectionLabel extends StatelessWidget {
   }
 }
 
-/// A label/value pair for detail screens and settings rows.
 class DetailRow extends StatelessWidget {
   const DetailRow({
     super.key,
@@ -113,10 +99,6 @@ class DetailRow extends StatelessWidget {
   }
 }
 
-/// A one-line list row: leading icon, title, optional subtitle, trailing.
-///
-/// Every list in the app uses this so row heights and text alignment stay
-/// identical everywhere.
 class ListRow extends StatelessWidget {
   const ListRow({
     super.key,
@@ -145,10 +127,6 @@ class ListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final height = dense ? Tokens.compactRowHeight : Tokens.rowHeight;
 
-    // A minimum, not a fixed height: a subtitle that wraps to a second line
-    // grows the row instead of being cut off with an ellipsis. Long labels
-    // ("Notification preferences" / "Visitors, dues, deliveries and more")
-    // would otherwise truncate on a 360dp screen.
     final content = ConstrainedBox(
       constraints: BoxConstraints(minHeight: height),
       child: Row(
@@ -217,9 +195,6 @@ class ListRow extends StatelessWidget {
   }
 }
 
-/// One metric on a dashboard: a figure and a label, nothing else.
-///
-/// Used sparingly: one per card, never a grid of them.
 class MetricTile extends StatelessWidget {
   const MetricTile({
     super.key,
@@ -235,7 +210,6 @@ class MetricTile extends StatelessWidget {
   final String value;
   final String? hint;
 
-  /// Colour of the figure. Null means ink.
   final Color? tone;
   final VoidCallback? onTap;
   final bool compact;
@@ -292,10 +266,6 @@ class MetricTile extends StatelessWidget {
   }
 }
 
-/// A tinted panel used to group related content without a card.
-///
-/// A flat fill and no border: nested cards are the tell of a generated layout,
-/// and a tinted panel reads as grouping instead.
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
@@ -313,8 +283,6 @@ class Panel extends StatelessWidget {
   final double radius;
   final VoidCallback? onTap;
 
-  /// Only pass this when the panel is used inside a list that has no padding of
-  /// its own. Every screen already gutters its body.
   final EdgeInsetsGeometry margin;
 
   @override
@@ -337,8 +305,6 @@ class Panel extends StatelessWidget {
   }
 }
 
-/// Hairline divider. Uses the theme border colour at full strength so it reads
-/// as a line, not a shadow.
 class Hairline extends StatelessWidget {
   const Hairline({super.key, this.indent = 0, this.thickness = 1});
 
@@ -355,8 +321,6 @@ class Hairline extends StatelessWidget {
   }
 }
 
-/// An avatar that falls back to initials, so the app never depends on a photo
-/// being present.
 class InitialsAvatar extends StatelessWidget {
   const InitialsAvatar({
     super.key,
@@ -369,10 +333,8 @@ class InitialsAvatar extends StatelessWidget {
   final String name;
   final double size;
 
-  /// Tint of the fallback circle. Defaults to the accent tint.
   final Color? tone;
 
-  /// Optional photo. When null, initials are shown.
   final ImageProvider? imageProvider;
 
   String get _initials {
@@ -415,7 +377,6 @@ class InitialsAvatar extends StatelessWidget {
   }
 }
 
-/// A small amount of vertical breathing room used between blocks.
 class VGap extends StatelessWidget {
   const VGap(this.height, {super.key});
   final double height;
@@ -423,18 +384,11 @@ class VGap extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(height: height);
 }
 
-/// A compact switch.
-///
-/// Material's [Switch] draws a 52×32 track with a 48px tap target, which reads
-/// as oversized next to a 15px row label. This one is 36×22 with a 16px thumb —
-/// the size the design calls for — while keeping a 44×32 hit area so it is
-/// still comfortable to tap.
 class AppSwitch extends StatelessWidget {
   const AppSwitch({super.key, required this.value, required this.onChanged});
 
   final bool value;
 
-  /// Null disables the switch (it still reflects [value]).
   final ValueChanged<bool>? onChanged;
 
   @override
@@ -492,13 +446,6 @@ class AppSwitch extends StatelessWidget {
   }
 }
 
-/// The shared form-field look: a soft rounded card input.
-///
-/// Every text field in the app uses this so a field on one screen reads the
-/// same as the same field on another — 14px radius, hairline border, 12px inner
-/// padding, and the accent outline when focused. A bare underlined [TextField]
-/// reads as unfinished next to it, which is why the complaint and invite forms
-/// were rebuilt onto this.
 InputDecoration appFieldDecoration({
   String? label,
   String? hint,

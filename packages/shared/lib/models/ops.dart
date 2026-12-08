@@ -1,16 +1,8 @@
-/// Models for the society-operations endpoints: property info, helpdesk,
-/// platform monitoring, emergency alarms, staff messages and in-app calls.
-///
-/// Every `raw*` / `*Key` field keeps the backend value unchanged for logic;
-/// the matching display field is humanised for the UI. Never compare against a
-/// display label.
 library;
 
+import 'attachments.dart';
 import 'json.dart';
 
-// ---------------------------------------------------------------- property
-
-/// One floor plan entry. [fileId] points at an uploaded image or PDF.
 class FloorPlan {
   const FloorPlan({required this.title, this.description, this.fileId});
 
@@ -39,7 +31,6 @@ class FloorPlan {
       );
 }
 
-/// The property description the platform team maintains for a society.
 class PropertyDetails {
   const PropertyDetails({
     this.propertyName,
@@ -76,8 +67,6 @@ class PropertyDetails {
 
   static const empty = PropertyDetails();
 
-  /// A single-family block only when it actually has houses (an empty stored
-  /// object, e.g. on a multifamily society, means there is none).
   static SingleFamilyConfig? _singleFamilyOrNull(dynamic raw) {
     if (raw is! Map) return null;
     final sf = SingleFamilyConfig.fromJson(asMap(raw));
@@ -93,10 +82,8 @@ class PropertyDetails {
   final String? notes;
   final List<FloorPlan> floorPlans;
 
-  /// Multifamily layout: every tower with its flat names.
   final List<TowerConfig> towers;
 
-  /// Single-family layout: the named houses / villas.
   final SingleFamilyConfig? singleFamily;
 
   bool get hasLayout => towers.isNotEmpty || singleFamily != null;
@@ -112,8 +99,6 @@ class PropertyDetails {
       (notes ?? '').isEmpty &&
       floorPlans.isEmpty;
 
-  /// The request body. Only filled fields are sent, so the backend's
-  /// validation never sees an empty string where it expects a value.
   Map<String, dynamic> toJson() {
     String? clean(String? v) => (v == null || v.trim().isEmpty) ? null : v.trim();
     return {
@@ -122,17 +107,12 @@ class PropertyDetails {
       if (clean(parkingInfo) != null) 'parkingInfo': clean(parkingInfo),
       if (clean(notes) != null) 'notes': clean(notes),
       if (floorPlans.isNotEmpty) 'floorPlans': floorPlans.map((f) => f.toJson()).toList(),
-      // Totals are derived by the server from the layout; only the layout is sent.
       if (towers.isNotEmpty) 'towers': towers.map((t) => t.toJson()).toList(),
       if (singleFamily != null) 'singleFamily': singleFamily!.toJson(),
     };
   }
 }
 
-/// One floor of a tower and how many units it has.
-///
-/// Legacy only: older societies stored their towers as floors with a unit count.
-/// New towers store their flat names directly (see [TowerConfig.flats]).
 class FloorConfig {
   const FloorConfig({required this.number, required this.units});
 
@@ -147,12 +127,6 @@ class FloorConfig {
   Map<String, dynamic> toJson() => {'number': number, 'units': units};
 }
 
-/// A tower: its name and the names of its flats (e.g. A-101, A-102).
-///
-/// Floors are not configured separately; the floor is part of the flat name.
-/// Towers saved before this change carry a [code] and [floors] instead of
-/// [flats]; [flatNames] expands those into the flat names they produced, so
-/// older societies can still be viewed and extended.
 class TowerConfig {
   const TowerConfig({
     required this.name,
@@ -175,28 +149,21 @@ class TowerConfig {
 
   final String name;
 
-  /// The flat names in this tower, exactly as they are shown to residents.
   final List<String> flats;
 
-  /// Legacy: the tower code used to generate unit numbers (A-101).
   final String code;
 
-  /// Legacy: floors and their unit counts.
   final List<FloorConfig> floors;
 
-  /// The flat names of this tower, whether stored directly or (for older
-  /// towers) generated from the code and floors.
   List<String> get flatNames => flats.isNotEmpty
       ? flats
       : [for (final f in floors) ...unitsOn(f)];
 
   int get totalUnits => flatNames.length;
 
-  /// Legacy `A-101`: tower code, floor number, then the unit's two-digit position.
   static String unitLabel(String code, int floor, int index) =>
       '$code-$floor${index.toString().padLeft(2, '0')}';
 
-  /// Legacy: every unit label of one floor.
   List<String> unitsOn(FloorConfig f) => [
     for (var i = 1; i <= f.units; i++) unitLabel(code, f.number, i),
   ];
@@ -207,12 +174,6 @@ class TowerConfig {
   };
 }
 
-/// Single-family property: named houses / villas instead of towers.
-///
-/// New societies store each house's name in [houses]. Societies saved before
-/// that store a count with a label prefix and start number instead;
-/// [houseNames] expands those into the names they produced (H-1, H-2 ...), so
-/// older societies can still be viewed and extended.
 class SingleFamilyConfig {
   const SingleFamilyConfig({
     this.houses = const [],
@@ -232,22 +193,18 @@ class SingleFamilyConfig {
         startNumber: asInt(json['startNumber'], fallback: 1),
       );
 
-  /// The name of every house / villa, as residents know it.
   final List<String> houses;
 
-  /// Legacy: number of houses, named [labelPrefix] + number from [startNumber].
   final int legacyTotal;
   final String labelPrefix;
   final int startNumber;
 
-  /// Every house name, whether stored directly or (older societies) generated.
   List<String> get houseNames => houses.isNotEmpty
       ? houses
       : [for (var i = 0; i < legacyTotal; i++) '$labelPrefix${startNumber + i}'];
 
   int get totalHouses => houseNames.length;
 
-  /// The name of the house at [i] (empty when out of range).
   String labelAt(int i) {
     final names = houseNames;
     return i >= 0 && i < names.length ? names[i] : '';
@@ -258,7 +215,6 @@ class SingleFamilyConfig {
   };
 }
 
-/// The two property types a society can be created with.
 class PropertyKind {
   PropertyKind._();
   static const multifamily = 'MULTIFAMILY';
@@ -271,7 +227,6 @@ class PropertyKind {
   };
 }
 
-/// One administrator of a society, as the Super Admin sees them.
 class AdministratorRecord {
   const AdministratorRecord({
     required this.id,
@@ -319,8 +274,6 @@ class AdministratorRecord {
   bool get isActive => status == 'ACTIVE';
 }
 
-/// "Administration details" of a society: who runs it, who created or
-/// approved it, and when. Built from saved records on the server.
 class SocietyAdministration {
   const SocietyAdministration({
     required this.societyName,
@@ -384,7 +337,6 @@ class SocietyAdministration {
       (applicantName ?? applicantMobile ?? applicantEmail) != null;
 }
 
-/// A nearby hospital.
 class Hospital {
   const Hospital({
     required this.name,
@@ -418,8 +370,6 @@ class Hospital {
   };
 }
 
-/// Property details and hospitals of one society, read-only for everyone but
-/// the Super Admin.
 class SocietyInfo {
   const SocietyInfo({
     required this.societyName,
@@ -455,14 +405,10 @@ class SocietyInfo {
   final String? phone;
   final String? emergencyPhone;
 
-  /// `MULTIFAMILY` or `SINGLE_FAMILY`; null for societies set up before types existed.
   final String? propertyType;
   final String? code;
 }
 
-// ---------------------------------------------------------------- helpdesk
-
-/// A service provider (plumber, doctor, mechanic...) published to residents.
 class HelpdeskContact {
   const HelpdeskContact({
     required this.id,
@@ -496,7 +442,6 @@ class HelpdeskContact {
   final String mobile;
   final String? alternateMobile;
 
-  /// Backend key, e.g. `PEST_CONTROL`.
   final String category;
   final String? designation;
   final String? description;
@@ -517,8 +462,6 @@ class CategoryCount {
   final int count;
   String get label => humanize(category);
 }
-
-// ---------------------------------------------------------------- platform
 
 class AuthSummary {
   const AuthSummary({
@@ -648,9 +591,6 @@ class AuthEvent {
   };
 }
 
-// --------------------------------------------------------------- emergency
-
-/// An emergency alarm or security alert with the full who/where/when.
 class EmergencyAlarm {
   const EmergencyAlarm({
     required this.id,
@@ -694,7 +634,6 @@ class EmergencyAlarm {
 
   final String id;
 
-  /// `ACTIVE`, `ACKNOWLEDGED`, `RESOLVED` or `FALSE_ALARM`.
   final String rawStatus;
   final String type;
   final String source;
@@ -748,7 +687,6 @@ class StaffMessage {
   final DateTime? createdAt;
 }
 
-/// A custom or standard emergency-contact entry with visibility flags.
 class ManagedEmergencyContact {
   const ManagedEmergencyContact({
     required this.id,
@@ -785,9 +723,6 @@ class ManagedEmergencyContact {
   String get categoryLabel => humanize(category);
 }
 
-// ------------------------------------------------------------ community
-
-/// A community post as the moderator sees it, with author contact details.
 class ModerationPost {
   const ModerationPost({
     required this.id,
@@ -801,6 +736,7 @@ class ModerationPost {
     this.imageIds = const [],
     this.createdAt,
     this.publishedAt,
+    this.attachments = const [],
   });
 
   factory ModerationPost.fromJson(Map<String, dynamic> json) => ModerationPost(
@@ -815,6 +751,7 @@ class ModerationPost {
     imageIds: asList(json['images']).map((e) => '$e').toList(growable: false),
     createdAt: asDateOrNull(json['createdAt']),
     publishedAt: asDateOrNull(json['publishedAt']),
+    attachments: FileAttachment.listFrom(json),
   );
 
   final String id;
@@ -828,9 +765,12 @@ class ModerationPost {
   final List<String> imageIds;
   final DateTime? createdAt;
   final DateTime? publishedAt;
-}
 
-// ------------------------------------------------------------------ calls
+  /// Documents the resident attached (PDF, Excel, images).
+  final List<FileAttachment> attachments;
+
+  bool get hasAttachments => attachments.isNotEmpty || imageIds.isNotEmpty;
+}
 
 class CallContact {
   const CallContact({
@@ -850,10 +790,8 @@ class CallContact {
   final String userId;
   final String name;
 
-  /// `RESIDENT`, `GUARD` or `SOCIETY_ADMIN`.
   final String role;
 
-  /// Flat for residents, gate for guards, designation for admins.
   final String? label;
 
   String get roleLabel => switch (role) {
@@ -921,4 +859,69 @@ class IceConfig {
 
   final List<Map<String, dynamic>> iceServers;
   final int ringSeconds;
+}
+
+/// GET /calls/active: my ringing or ongoing call.
+class ActiveCall {
+  const ActiveCall({
+    required this.call,
+    required this.isCaller,
+    required this.ringSecondsLeft,
+    required this.callerRole,
+  });
+
+  factory ActiveCall.fromJson(Map<String, dynamic> json) => ActiveCall(
+    call: CallRecord.fromJson(json),
+    isCaller: asBool(json['isCaller']),
+    ringSecondsLeft: asInt(json['ringSecondsLeft']),
+    callerRole: asString(json['callerRole']),
+  );
+
+  final CallRecord call;
+  final bool isCaller;
+  final int ringSecondsLeft;
+
+  /// `RESIDENT`, `GUARD` or `SOCIETY_ADMIN`.
+  final String callerRole;
+
+  String get status => call.status;
+}
+
+/// One WebRTC signal stored on the server (GET /calls/:id/signals).
+class CallSignal {
+  const CallSignal({required this.seq, required this.type, required this.data});
+
+  factory CallSignal.fromJson(Map<String, dynamic> json) => CallSignal(
+    seq: asInt(json['seq']),
+    type: asString(json['type']),
+    data: asMap(json['data']),
+  );
+
+  final int seq;
+
+  /// `offer`, `answer` or `candidate`.
+  final String type;
+  final Map<String, dynamic> data;
+}
+
+/// Call status plus the other person's signals since a sequence number.
+class CallSignalBatch {
+  const CallSignalBatch({
+    required this.status,
+    required this.signals,
+    this.endReason,
+  });
+
+  factory CallSignalBatch.fromJson(Map<String, dynamic> json) =>
+      CallSignalBatch(
+        status: asString(json['status'], fallback: 'RINGING').toUpperCase(),
+        endReason: asStringOrNull(json['endReason']),
+        signals: asMapList(
+          json['signals'],
+        ).map(CallSignal.fromJson).toList(growable: false),
+      );
+
+  final String status;
+  final String? endReason;
+  final List<CallSignal> signals;
 }

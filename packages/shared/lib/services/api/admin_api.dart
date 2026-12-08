@@ -6,23 +6,9 @@ import '../../models/resident.dart';
 import '../../models/society.dart';
 import '../api_client.dart';
 
-/// Society-admin API client.
-///
-/// Covers the 20 `Society Admin - *` sections of the backend (~290 routes).
-/// Method names follow the section: `approvals()`, `approveRequest(id)`,
-/// `residents()`, `generateInvoices(...)`, and so on.
-///
-/// Two conventions worth knowing:
-/// - Approval actions take the **approval-request id**, never the entity id.
-///   The backend rejects the entity id with a 404 that looks like a permissions
-///   error, which is a confusing way to lose an afternoon.
-/// - Reason fields are omitted entirely when empty. The backend's Zod schemas
-///   declare them as `optional()` but reject an explicit `null`.
 class AdminApi {
   AdminApi(this._api);
   final ApiClient _api;
-
-  // ------------------------------------------------------------- approvals
 
   Future<PageResult<ApprovalRequest>> approvals({
     int page = 1,
@@ -91,8 +77,6 @@ class AdminApi {
     );
   }
 
-  // ------------------------------------------------------------- residents
-
   Future<PageResult<Resident>> residents({
     int page = 1,
     int limit = 20,
@@ -116,7 +100,6 @@ class AdminApi {
     return Resident.fromJson(reqMap(data, field: 'resident'));
   }
 
-  /// Assign a flat, resident type and per-resident permission overrides.
   Future<void> assignResident(
     String id, {
     String? flatId,
@@ -149,13 +132,10 @@ class AdminApi {
     await _api.post('/admin/residents/$id/activate');
   }
 
-  /// Deactivate a resident in this society only.
   Future<void> deactivateResident(String id) async {
     await _api.post('/admin/residents/$id/deactivate');
   }
 
-  /// Record ownership or tenancy verification for a resident.
-  /// Body matches the backend schema: { ownershipVerified, documentTypes?, notes? }.
   Future<void> recordVerification({
     required String residentId,
     required bool ownershipVerified,
@@ -188,8 +168,6 @@ class AdminApi {
     );
     return PageResult.from(data, _api.lastMeta, MoveRequest.fromJson);
   }
-
-  // ------------------------------------------------------------- setup
 
   Future<List<Tower>> towers() async {
     final data = await _api.get('/admin/towers');
@@ -277,8 +255,6 @@ class AdminApi {
     return Flat.fromJson(reqMap(data, field: 'flat'));
   }
 
-  /// Create many flats at once, e.g. a floor's numbering sequence.
-  /// Body matches backend schema: { towerId, fromFloor, toFloor, unitsPerFloor, ... }.
   Future<Map<String, dynamic>> bulkCreateFlats({
     required String towerId,
     required int fromFloor,
@@ -335,8 +311,6 @@ class AdminApi {
     await _api.delete('/admin/gates/$id');
   }
 
-  // ------------------------------------------------------------- roles
-
   Future<List<Role>> roles() async {
     final data = await _api.get('/admin/roles');
     return asMapList(data).map(Role.fromJson).toList(growable: false);
@@ -374,21 +348,14 @@ class AdminApi {
     await _api.delete('/admin/roles/$id');
   }
 
-  /// The permission catalogue: every permission key and what it grants.
   Future<List<Map<String, dynamic>>> permissions() async {
     return asMapList(await _api.get('/admin/permissions'));
   }
 
-  // ------------------------------------------------------------- administrators
-
-  /// Read-only: only the Super Admin adds or changes administrators.
   Future<List<AdminUser>> admins() async {
     final data = await _api.get('/admin/admins');
     return asMapList(data).map(AdminUser.fromJson).toList(growable: false);
   }
-
-
-  // ------------------------------------------------------------- security
 
   Future<List<EmergencyAlert>> alerts({String? status}) async {
     final data = await _api.get(
@@ -518,8 +485,6 @@ class AdminApi {
     return reqMap(data, field: 'summary');
   }
 
-  // ------------------------------------------------------------- guards
-
   Future<List<Guard>> guards() async {
     final data = await _api.get('/admin/guards');
     return asMapList(data).map(Guard.fromJson).toList(growable: false);
@@ -552,8 +517,6 @@ class AdminApi {
   Future<void> deactivateGuard(String id) async {
     await _api.post('/admin/guards/$id/deactivate');
   }
-
-  // ------------------------------------------------------------- vehicles
 
   Future<PageResult<SocietyVehicle>> vehicles({
     int page = 1,
@@ -610,8 +573,6 @@ class AdminApi {
       '/admin/parking/requests/$id/${approve ? 'approve' : 'reject'}',
     );
   }
-
-  // ------------------------------------------------------------- staff
 
   Future<PageResult<Staff>> staff({
     int page = 1,
@@ -712,7 +673,6 @@ class AdminApi {
     return reqMap(data, field: 'items');
   }
 
-  /// Read-only: only the Super Admin adds or changes vendors.
   Future<PageResult<Vendor>> vendors({int page = 1, int limit = 20}) async {
     final data = await _api.get(
       '/admin/vendors',
@@ -731,8 +691,6 @@ class AdminApi {
     );
     return PageResult.from(data, _api.lastMeta, ServiceProvider.fromJson);
   }
-
-  // ------------------------------------------------------------- finance
 
   Future<PageResult<Charge>> charges({int page = 1, int limit = 20}) async {
     final data = await _api.get(
@@ -755,8 +713,6 @@ class AdminApi {
     await _api.delete('/admin/finance/charges/$id');
   }
 
-  /// Generate maintenance bills for a period. Returns how many invoices were
-  /// created, which the UI shows as a confirmation.
   Future<Map<String, dynamic>> generateInvoices({
     required String period,
     String? chargeId,
@@ -801,7 +757,6 @@ class AdminApi {
     DateTime? dueDate,
     String? description,
   }) async {
-    // Backend adhocBody: { flatId, title, items: [{ title, amount, type? }], dueDate }.
     final due = dueDate ?? DateTime.now().add(const Duration(days: 15));
     final lineTitle = (description == null || description.trim().isEmpty)
         ? type
@@ -821,7 +776,6 @@ class AdminApi {
     return Invoice.fromJson(reqMap(data, field: 'invoice'));
   }
 
-  /// Add a waiver (negative) or adjustment (positive) to an invoice.
   Future<void> adjustInvoice(
     String id, {
     required double amount,
@@ -840,7 +794,6 @@ class AdminApi {
     );
   }
 
-  /// Mark overdue invoices and apply late-payment penalties.
   Future<Map<String, dynamic>> applyPenalties({String? period}) async {
     final data = await _api.post(
       '/admin/finance/penalties/apply',
@@ -849,7 +802,6 @@ class AdminApi {
     return reqMap(data, field: 'result');
   }
 
-  /// Record a cash, cheque or bank-transfer payment against an invoice.
   Future<AdminPayment> recordOfflinePayment({
     required String invoiceId,
     required String method,
@@ -929,7 +881,6 @@ class AdminApi {
         'title': title,
         'category': category,
         'amount': amount,
-        // Backend: date (dateOnly), notes, paymentStatus (default PAID), paymentMode.
         'date':
             '${spent.year}-${spent.month.toString().padLeft(2, '0')}-${spent.day.toString().padLeft(2, '0')}',
         if (vendorId != null && vendorId.isNotEmpty) 'vendorId': vendorId,
@@ -946,8 +897,6 @@ class AdminApi {
   Future<void> deleteExpense(String id) async {
     await _api.delete('/admin/finance/expenses/$id');
   }
-
-  // ------------------------------------------------------------- amenities
 
   Future<List<Amenity>> amenities() async {
     final data = await _api.get('/admin/amenities');
@@ -988,8 +937,6 @@ class AdminApi {
   Future<void> markBooking(String id, {required String status}) async {
     await _api.post('/admin/amenities/bookings/$id/${status.toLowerCase()}');
   }
-
-  // ------------------------------------------------------------- marketplace
 
   Future<List<Map<String, dynamic>>> marketplaceCategories() async {
     return asMapList(await _api.get('/admin/marketplace/categories'));
@@ -1054,8 +1001,6 @@ class AdminApi {
     );
   }
 
-  // ------------------------------------------------------------- property
-
   Future<PageResult<PropertyListing>> propertyListings({
     int page = 1,
     int limit = 20,
@@ -1098,8 +1043,6 @@ class AdminApi {
     );
   }
 
-  // ------------------------------------------------------------- communication
-
   Future<PageResult<AdminNotice>> notices({
     int page = 1,
     int limit = 20,
@@ -1118,11 +1061,6 @@ class AdminApi {
     return PageResult.from(data, _api.lastMeta, AdminNotice.fromJson);
   }
 
-  /// Create a notice. The caller publishes it separately when ready, which lets
-  /// a draft be prepared without broadcasting.
-  /// Body matches noticeBody: `{title, body, type, audience:{all,towerIds,flatIds},
-  /// pinned, attachments}`. `publish: true` saves as DRAFT and immediately
-  /// publishes, because crudRoutes creates notices in DRAFT state.
   Future<AdminNotice> createNotice({
     required String title,
     required String body,
@@ -1130,6 +1068,7 @@ class AdminApi {
     String? audience,
     List<String>? flatIds,
     List<String>? towerIds,
+    List<String> attachmentIds = const [],
     bool publish = false,
   }) async {
     final targetAll =
@@ -1146,6 +1085,7 @@ class AdminApi {
           'towerIds': towerIds ?? const [],
           'flatIds': flatIds ?? const [],
         },
+        if (attachmentIds.isNotEmpty) 'attachments': attachmentIds,
       },
     );
     final notice = AdminNotice.fromJson(reqMap(data, field: 'notice'));
@@ -1265,8 +1205,6 @@ class AdminApi {
     await _api.delete('/admin/blocks/$id');
   }
 
-  // ------------------------------------------------------------- documents
-
   Future<List<DocumentRecord>> documents({String? scope}) async {
     final data = await _api.get(
       '/admin/documents',
@@ -1302,8 +1240,6 @@ class AdminApi {
   Future<void> deleteDocument(String id) async {
     await _api.delete('/admin/documents/$id');
   }
-
-  // ------------------------------------------------------------- helpdesk
 
   Future<PageResult<Complaint>> complaints({
     int page = 1,
@@ -1366,8 +1302,6 @@ class AdminApi {
     return reqMap(data, field: 'summary');
   }
 
-  // ------------------------------------------------------------- support
-
   Future<PageResult<SupportTicket>> supportTickets({
     int page = 1,
     int limit = 20,
@@ -1384,7 +1318,6 @@ class AdminApi {
     return PageResult.from(data, _api.lastMeta, SupportTicket.fromJson);
   }
 
-  /// Raise a support ticket with the platform team.
   Future<SupportTicket> raiseTicket({
     required String subject,
     required String description,
@@ -1403,15 +1336,12 @@ class AdminApi {
     return SupportTicket.fromJson(reqMap(data, field: 'ticket'));
   }
 
-  /// Comment on a ticket thread.
   Future<void> replyToTicket(String id, {required String message}) async {
     await _api.post(
       '/admin/support-tickets/$id/comments',
       body: {'message': message},
     );
   }
-
-  // ------------------------------------------------------------- reports
 
   Future<Map<String, dynamic>> overview() async {
     final data = await _api.get('/admin/reports/overview');

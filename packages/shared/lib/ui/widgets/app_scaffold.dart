@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../state/async_view.dart';
 import '../icons.dart';
@@ -7,18 +7,6 @@ import '../tokens.dart';
 import 'primitives.dart';
 import 'states.dart';
 
-/// The standard screen frame.
-///
-/// Every screen in the app is an [AppScaffold]: a header with a title and
-/// optional actions, a scrollable body, an optional floating primary action, and
-/// a pull-to-refresh that works on the whole page.
-///
-/// Two deliberate choices:
-/// - The header is part of the scroll view, so the title scrolls away and the
-///   body gets the space. Nested scrolling headers are the default in the
-///   Material template and they waste a thumb-reach of vertical space.
-/// - There is no bottom app bar by default. Actions live in the body or the
-///   floating button, so a screen has one obvious thing to do.
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
     super.key,
@@ -45,29 +33,18 @@ class AppScaffold extends StatelessWidget {
   final Future<void> Function()? onRefresh;
   final EdgeInsets padding;
 
-  /// Whether to show a back button when there is a route to go back to.
   final bool showBack;
 
-  /// Lay the body out with a bounded height (it fills the space below the
-  /// header) instead of scrolling it. Required for a body that contains an
-  /// `Expanded`/`Spacer`, a ListView, a TabBarView or a PageView: those cannot
-  /// be laid out inside a scroll view. Set automatically when the body contains
-  /// one of them; set it by hand for a body that builds such a widget inside a
-  /// closure the analyzer cannot see into (a `FutureBuilder`, say).
   final bool fillBody;
 
-  /// Optional widget above the title (a segmented control, a search field).
   final Widget? header;
 
-  /// Optional widget pinned below the scroll view (a sticky action bar).
   final Widget? bottom;
 
   @override
   Widget build(BuildContext context) {
     final canPop = showBack && Navigator.of(context).canPop();
     final media = MediaQuery.of(context);
-    // Per-side values: EdgeInsets.horizontal/vertical are the SUMS of both
-    // sides, which is what double-padded every header before this.
     final headerPadding = EdgeInsets.fromLTRB(
       padding.left,
       padding.top + media.padding.top,
@@ -135,14 +112,6 @@ class AppScaffold extends StatelessWidget {
       ),
     );
 
-    // The body gets one of two layouts:
-    //
-    //  * Fill the remaining height (`fillBody` or a body that contains a flex
-    //    or scrollable widget). A Column with `Expanded`, a ListView or a
-    //    TabBarView cannot be laid out with an unbounded height — that throws
-    //    and, in a release build, paints an empty box: the "blank screen" bug.
-    //  * Scroll (`SingleChildScrollView` + `ConstrainedBox(minHeight: …)`) for
-    //    ordinary content, which is how a form or detail page should behave.
     final Widget safeBody = _BodyLayout(
       fill: fillBody || _needsBoundedHeight(body),
       padding: EdgeInsets.fromLTRB(
@@ -178,7 +147,6 @@ class AppScaffold extends StatelessWidget {
   }
 }
 
-/// A list page: header plus a scrolling list, with the standard states.
 class AppListScaffold<T> extends StatelessWidget {
   const AppListScaffold({
     super.key,
@@ -275,7 +243,6 @@ class AppListScaffold<T> extends StatelessWidget {
   }
 }
 
-/// A small round icon button with a tooltip, used in headers.
 class _IconButton extends StatelessWidget {
   const _IconButton({
     this.icon = Icons2.back,
@@ -289,8 +256,6 @@ class _IconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 36×36 is the header circle everywhere in the app: big enough to hit,
-    // small enough that the title still dominates the row.
     final button = Material(
       color: Tokens.surfaceAlt,
       shape: const CircleBorder(),
@@ -309,7 +274,6 @@ class _IconButton extends StatelessWidget {
   }
 }
 
-/// A header action: a round icon button for the top-right of a screen.
 class HeaderAction extends StatelessWidget {
   const HeaderAction({
     super.key,
@@ -337,7 +301,6 @@ class HeaderAction extends StatelessWidget {
   }
 }
 
-/// A search field that reports changes after the user pauses typing.
 class SearchField extends StatefulWidget {
   const SearchField({
     super.key,
@@ -425,12 +388,6 @@ class _SearchFieldState extends State<SearchField> {
   }
 }
 
-/// Chooses between "fill the remaining height" and "scroll" for a screen body.
-///
-/// The distinction matters: a scroll view lays its child out with an unbounded
-/// height, and a `Column` with `Expanded` (or any ListView/TabBarView) throws
-/// when it is given one. In a release build that exception paints an empty box,
-/// which is exactly what a blank screen with a working header looks like.
 class _BodyLayout extends StatelessWidget {
   const _BodyLayout({
     required this.fill,
@@ -448,9 +405,6 @@ class _BodyLayout extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (fill) {
-          // Same horizontal gutter as the scroll path, so a screen does not
-          // change its margins depending on which path it took. Vertical space
-          // belongs to the body: it owns its own bottom padding.
           return Padding(
             padding: EdgeInsets.only(left: padding.left, right: padding.right),
             child: SizedBox(height: constraints.maxHeight, child: child),
@@ -469,22 +423,10 @@ class _BodyLayout extends StatelessWidget {
   }
 }
 
-/// Whether [widget] has to be laid out with a bounded height.
-///
-/// The question is only ever about the body's *own* layout: does it need a real
-/// height to divide (a flex child) or to fill (a viewport)? A flex or scrollable
-/// widget buried inside a list row does not count — that row is bounded by its
-/// own parent, and treating it as the body's problem is what pushed the invoice
-/// detail into the bounded path and overflowed it at the bottom.
-///
-/// So: unwrap the transparent wrappers (padding, container, form, refresh
-/// indicator, …) and look at the first real widget. Anything deeper is
-/// irrelevant.
 bool _needsBoundedHeight(Widget widget) {
   Widget current = widget;
 
   for (var depth = 0; depth < 24; depth++) {
-    // A viewport needs a bounded main axis, or it never lays out at all.
     if (current is ScrollView ||
         current is Scrollable ||
         current is PageView ||
@@ -494,9 +436,6 @@ bool _needsBoundedHeight(Widget widget) {
       return true;
     }
 
-    // Builders create their child in a closure, so the shape is unknown: a
-    // snapshot body is a list, empty or error state, and all of those want a
-    // real height.
     if (current is FutureBuilder ||
         current is StreamBuilder ||
         current is AnimatedBuilder ||
@@ -506,10 +445,6 @@ bool _needsBoundedHeight(Widget widget) {
 
     if (current is Flex) {
       final children = current.children;
-      // Flex children of this flex, or a viewport among its children: those are
-      // the cases where the body itself needs a height to divide. An Expanded
-      // inside one of those children (a list row's value column, say) is that
-      // child's business, not the body's.
       final hasFlex = children.any(
         (child) =>
             child is Expanded ||
@@ -526,7 +461,6 @@ bool _needsBoundedHeight(Widget widget) {
   return false;
 }
 
-/// The single child of a wrapper that does not change how the body is laid out.
 Widget? _transparentChild(Widget widget) {
   if (widget is SingleChildRenderObjectWidget) {
     return widget.child;
@@ -540,10 +474,6 @@ Widget? _transparentChild(Widget widget) {
   return null;
 }
 
-/// Whether [widget] is (or wraps) a viewport.
-///
-/// Only wrappers are unwrapped: a viewport nested two cards deep is that card's
-/// problem, and treating it as the body's is what overflowed the invoice detail.
 bool _isViewport(Widget widget) {
   Widget current = widget;
   for (var depth = 0; depth < 12; depth++) {
