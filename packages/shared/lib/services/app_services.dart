@@ -12,6 +12,7 @@ import 'api/resident_api.dart';
 import 'api/society_ops_api.dart';
 import 'api/super_admin_api.dart';
 import 'call_service.dart';
+import 'calls/native_call_ui.dart';
 import 'auth_service.dart';
 import 'session.dart';
 import 'socket_service.dart';
@@ -38,6 +39,9 @@ class AppServices {
   late final PushTokenApi pushTokens = PushTokenApi(api);
 
   Future<void> init() async {
+    // Listen to the phone's call screen first: an Answer / Decline tapped
+    // while the app was closed is delivered as soon as the app starts.
+    await NativeCallUi.instance.init();
     await auth.restoreSession();
     if (auth.status.value == AuthStatus.authenticated) {
       attachSession();
@@ -52,6 +56,9 @@ class AppServices {
       if (await api.refreshAccessToken()) socket.connect(api.accessToken);
     };
     socket.connect(api.accessToken);
+    // Incoming calls ring even before the signed-in shell is on screen (the
+    // app may have been started in the background by a call).
+    calls.attach();
   }
 
   void detachSession() {

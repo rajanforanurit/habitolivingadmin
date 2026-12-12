@@ -76,6 +76,10 @@ class PushTokenApi {
     required String platform,
     String? deviceId,
     String? deviceName,
+    // Firebase project that issued [token], and which app this is, so the
+    // backend picks the matching service account (see PushService.appKind).
+    String? fcmProjectId,
+    String? app,
   }) async {
     await _api.post(
       '/user/push-tokens',
@@ -85,6 +89,9 @@ class PushTokenApi {
         if (deviceId != null && deviceId.isNotEmpty) 'deviceId': deviceId,
         if (deviceName != null && deviceName.isNotEmpty)
           'deviceName': deviceName,
+        if (fcmProjectId != null && fcmProjectId.isNotEmpty)
+          'fcmProjectId': fcmProjectId,
+        if (app != null && app.isNotEmpty) 'app': app,
       },
     );
   }

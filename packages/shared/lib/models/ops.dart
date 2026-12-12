@@ -778,6 +778,7 @@ class CallContact {
     required this.name,
     required this.role,
     this.label,
+    this.avatarFileId,
   });
 
   factory CallContact.fromJson(Map<String, dynamic> json) => CallContact(
@@ -785,6 +786,7 @@ class CallContact {
     name: asString(json['name'], fallback: 'User'),
     role: asString(json['role'], fallback: 'RESIDENT'),
     label: asStringOrNull(json['label']),
+    avatarFileId: _photoId(json, const ['avatarFileId', 'photoFileId']),
   );
 
   final String userId;
@@ -793,6 +795,9 @@ class CallContact {
   final String role;
 
   final String? label;
+
+  /// Profile photo (uploaded file id), when the backend sends one.
+  final String? avatarFileId;
 
   String get roleLabel => switch (role) {
     'RESIDENT' => 'Resident',
@@ -812,6 +817,8 @@ class CallRecord {
     this.calleeName,
     this.callerLabel,
     this.calleeLabel,
+    this.callerAvatarFileId,
+    this.calleeAvatarFileId,
     this.createdAt,
     this.answeredAt,
     this.endedAt,
@@ -826,6 +833,14 @@ class CallRecord {
     calleeName: asStringOrNull(json['calleeName']),
     callerLabel: asStringOrNull(json['callerLabel']),
     calleeLabel: asStringOrNull(json['calleeLabel']),
+    callerAvatarFileId: _photoId(json, const [
+      'callerAvatarFileId',
+      'callerPhotoFileId',
+    ]),
+    calleeAvatarFileId: _photoId(json, const [
+      'calleeAvatarFileId',
+      'calleePhotoFileId',
+    ]),
     createdAt: asDateOrNull(json['createdAt']),
     answeredAt: asDateOrNull(json['answeredAt']),
     endedAt: asDateOrNull(json['endedAt']),
@@ -839,6 +854,10 @@ class CallRecord {
   final String? calleeName;
   final String? callerLabel;
   final String? calleeLabel;
+
+  /// Profile photos (uploaded file ids), when the backend sends them.
+  final String? callerAvatarFileId;
+  final String? calleeAvatarFileId;
   final DateTime? createdAt;
   final DateTime? answeredAt;
   final DateTime? endedAt;
@@ -924,4 +943,13 @@ class CallSignalBatch {
   final String status;
   final String? endReason;
   final List<CallSignal> signals;
+}
+
+/// First non-empty string under [keys] (photo ids are optional everywhere).
+String? _photoId(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    final value = json[key];
+    if (value is String && value.trim().isNotEmpty) return value.trim();
+  }
+  return null;
 }
