@@ -1007,11 +1007,10 @@ class _GateDialogState extends State<_GateDialog> {
             runSpacing: Tokens.space2,
             children: [
               for (final (value, label) in widget.types)
-                ChoiceChip(
-                  label: Text(label),
+                CompactFilterChip(
+                  label: label,
                   selected: value == _type,
-                  selectedColor: Tokens.accentTint,
-                  onSelected: (_) => setState(() => _type = value),
+                  onTap: () => setState(() => _type = value),
                 ),
             ],
           ),

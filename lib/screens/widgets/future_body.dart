@@ -7,6 +7,7 @@ import 'package:habitoliving_shared/services/api_client.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
+import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 
 String friendlyError(Object e) {
@@ -309,18 +310,17 @@ class FilterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 44,
+      height: Tokens.controlHeight,
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
           for (final (v, label) in options)
             Padding(
               padding: const EdgeInsets.only(right: Tokens.space2),
-              child: ChoiceChip(
-                label: Text(label),
+              child: CompactFilterChip(
+                label: label,
                 selected: v == value,
-                selectedColor: Tokens.accentTint,
-                onSelected: (_) => onChanged(v),
+                onTap: () => onChanged(v),
               ),
             ),
         ],

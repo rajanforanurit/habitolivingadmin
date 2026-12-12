@@ -281,48 +281,55 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
 
   Widget _typeTile(String type, String title, String subtitle, IconData icon) {
     final selected = _type == type;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(Tokens.radiusMd),
+      side: BorderSide(
+        color: selected ? Tokens.brand : Tokens.line,
+        width: selected ? 1.5 : 1,
+      ),
+    );
     return Expanded(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Tokens.radiusMd),
-        onTap: widget.lockType ? null : () => _setType(type),
-        child: Container(
-          padding: const EdgeInsets.all(Tokens.space4),
-          decoration: BoxDecoration(
-            color: selected ? Tokens.accentTint : Tokens.surfaceAlt,
-            borderRadius: BorderRadius.circular(Tokens.radiusMd),
-            border: Border.all(
-              color: selected ? Tokens.accent : Tokens.line,
-              width: selected ? 1.5 : 1,
+      child: Semantics(
+        selected: selected,
+        child: Material(
+          color: selected ? Tokens.accentTint : Tokens.surface,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            customBorder: shape,
+            onTap: widget.lockType ? null : () => _setType(type),
+            child: Padding(
+              padding: const EdgeInsets.all(Tokens.space4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppIcon(
+                    icon,
+                    size: IconSize.row,
+                    color: selected ? Tokens.brand : Tokens.inkMuted,
+                  ),
+                  const SizedBox(height: Tokens.space2),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontWeight: FontWeight.w600,
+                      color: Tokens.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontFamily: Tokens.fontFamily,
+                      fontSize: Tokens.typeXs,
+                      color: Tokens.inkMuted,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppIcon(
-                icon,
-                size: IconSize.row,
-                color: selected ? Tokens.accent : Tokens.inkMuted,
-              ),
-              const SizedBox(height: Tokens.space2),
-              Text(
-                title,
-                style: TextStyle(
-                  fontFamily: Tokens.fontFamily,
-                  fontWeight: FontWeight.w600,
-                  color: Tokens.ink,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontFamily: Tokens.fontFamily,
-                  fontSize: Tokens.typeXs,
-                  color: Tokens.inkMuted,
-                  height: 1.3,
-                ),
-              ),
-            ],
           ),
         ),
       ),
@@ -479,7 +486,7 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
                   ),
                   decoration: BoxDecoration(
                     color: ok ? Tokens.positiveTint : Tokens.warningTint,
-                    borderRadius: BorderRadius.circular(Tokens.radiusFull),
+                    borderRadius: BorderRadius.circular(Tokens.radiusXs),
                   ),
                   child: Text(
                     ok ? 'Configured' : 'Incomplete',
@@ -585,11 +592,12 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
                 ],
               ),
             ],
-            if (!ok && (t.name.text.isNotEmpty || t.flats.isNotEmpty))
+            if (problem != null &&
+                (t.name.text.isNotEmpty || t.flats.isNotEmpty))
               Padding(
                 padding: const EdgeInsets.only(top: Tokens.space2),
                 child: Text(
-                  problem ?? '',
+                  problem,
                   style: TextStyle(
                     fontFamily: Tokens.fontFamily,
                     fontSize: Tokens.typeXs,

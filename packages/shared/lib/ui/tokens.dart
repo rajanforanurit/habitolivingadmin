@@ -67,10 +67,10 @@ class Tokens {
     BoxShadow(color: Color(0x1F000000), blurRadius: 24, offset: Offset(0, 12)),
   ];
 
-  static const double radiusXs = 6;
-  static const double radiusSm = 10;
-  static const double radiusMd = 14;
-  static const double radiusLg = 18;
+  static const double radiusXs = 8;
+  static const double radiusSm = 12;
+  static const double radiusMd = 16;
+  static const double radiusLg = 22;
   static const double radiusFull = 999;
 
   static const double space1 = 4;

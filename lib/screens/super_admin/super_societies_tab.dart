@@ -47,21 +47,22 @@ class _SuperSocietiesTabState extends State<SuperSocietiesTab> {
   Widget build(BuildContext context) {
     return AppScaffold(
       title: 'Societies',
-      subtitle: 'Onboard and manage',
       showBack: false,
       fillBody: true,
-      floatingAction: FloatingActionButton.extended(
-        onPressed: () async {
-          final created = await Navigator.of(context).push<bool>(
-            MaterialPageRoute(builder: (_) => const SuperSocietyCreateScreen()),
-          );
-          if (created == true) setState(() => _revision++);
-        },
-        backgroundColor: Tokens.accent,
-        foregroundColor: Tokens.accentOn,
-        icon: const AppIcon(Icons2.add, size: IconSize.row),
-        label: const Text('New society'),
-      ),
+      actions: [
+        HeaderAction(
+          icon: Icons2.add,
+          tooltip: 'New society',
+          onPressed: () async {
+            final created = await Navigator.of(context).push<bool>(
+              MaterialPageRoute(
+                builder: (_) => const SuperSocietyCreateScreen(),
+              ),
+            );
+            if (mounted && created == true) setState(() => _revision++);
+          },
+        ),
+      ],
       header: Column(
         children: [
           SearchField(
@@ -95,7 +96,7 @@ class _SuperSocietiesTabState extends State<SuperSocietiesTab> {
         emptyIcon: Icons2.societies,
         emptyTitle: 'No societies found',
         emptyMessage: 'Try another filter, or onboard a new society.',
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: const EdgeInsets.only(bottom: Tokens.space8),
         fetch: (page) => AppServices.instance.superAdmin.societies(
           page: page,
           limit: 20,
@@ -147,6 +148,8 @@ class _SuperSocietiesTabState extends State<SuperSocietiesTab> {
                 label: societyStatusLabel(s.rawStatus),
                 tone: societyTone(s.rawStatus),
               ),
+              const SizedBox(width: Tokens.space2),
+              const AppIcon(Icons2.forward, size: IconSize.inline),
             ],
           ),
         ),

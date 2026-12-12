@@ -458,7 +458,7 @@ class _AmenityEditScreenState extends State<AmenityEditScreen> {
                 runSpacing: Tokens.space2,
                 children: [
                   for (final (value, label) in _types)
-                    _Choice(
+                    CompactFilterChip(
                       label: label,
                       selected: value == _type,
                       onTap: () => setState(() => _type = value),
@@ -515,7 +515,7 @@ class _AmenityEditScreenState extends State<AmenityEditScreen> {
                 runSpacing: Tokens.space2,
                 children: [
                   for (final (value, label) in _durations)
-                    _Choice(
+                    CompactFilterChip(
                       label: label,
                       selected: value == _slotDuration,
                       onTap: () => setState(() => _slotDuration = value),
@@ -634,52 +634,6 @@ class _AmenityEditScreenState extends State<AmenityEditScreen> {
   }
 }
 
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 18,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Tokens.space3,
-            vertical: 14,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? Tokens.accent : Tokens.surface,
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            border: Border.all(
-              color: selected ? Tokens.accent : Tokens.lineStrong,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: Tokens.fontFamily,
-              fontSize: Tokens.typeXs,
-              fontWeight: FontWeight.w600,
-              color: selected ? Tokens.accentOn : Tokens.inkMuted,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _BookingsTab extends StatefulWidget {
   const _BookingsTab();
 
@@ -713,7 +667,7 @@ class _BookingsTabState extends State<_BookingsTab> {
               for (final (value, label) in _filters)
                 Padding(
                   padding: const EdgeInsets.only(right: Tokens.space2),
-                  child: _Chip(
+                  child: CompactFilterChip(
                     label: label,
                     selected: value == _status,
                     onTap: () => setState(() {
@@ -1063,52 +1017,6 @@ class _Action extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 18,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Tokens.space3,
-            vertical: 14,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? Tokens.accent : Tokens.surface,
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            border: Border.all(
-              color: selected ? Tokens.accent : Tokens.lineStrong,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: Tokens.fontFamily,
-              fontSize: Tokens.typeXs,
-              fontWeight: FontWeight.w600,
-              color: selected ? Tokens.accentOn : Tokens.inkMuted,
-            ),
           ),
         ),
       ),

@@ -70,7 +70,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                 for (final (value, label) in _filters)
                   Padding(
                     padding: const EdgeInsets.only(right: Tokens.space2),
-                    child: _Chip(
+                    child: CompactFilterChip(
                       label: label,
                       selected: value == _status,
                       onTap: () {
@@ -94,10 +94,7 @@ class _NoticesScreenState extends State<NoticesScreen> {
                   return const LoadingList();
                 }
                 if (snapshot.hasError) {
-                  return ErrorState(
-                    message: snapshot.error!,
-                    onRetry: _reload,
-                  );
+                  return ErrorState(message: snapshot.error!, onRetry: _reload);
                 }
                 final items = snapshot.data?.items ?? const <AdminNotice>[];
                 if (items.isEmpty) {
@@ -443,7 +440,7 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
                 runSpacing: Tokens.space2,
                 children: [
                   for (final (value, label) in _types)
-                    _Choice(
+                    CompactFilterChip(
                       label: label,
                       selected: value == _type,
                       onTap: () => setState(() => _type = value),
@@ -506,16 +503,12 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
                       runSpacing: Tokens.space2,
                       children: [
                         for (final tower in _towers!)
-                          FilterChip(
-                            label: Text(tower.name),
+                          CompactFilterChip(
+                            label: tower.name,
                             selected: _towerIds.contains(tower.id),
-                            selectedColor: Tokens.accentTint,
-                            checkmarkColor: Tokens.accent,
-                            onSelected: (v) => setState(() {
-                              if (v) {
+                            onTap: () => setState(() {
+                              if (!_towerIds.remove(tower.id)) {
                                 _towerIds.add(tower.id);
-                              } else {
-                                _towerIds.remove(tower.id);
                               }
                             }),
                           ),
@@ -662,98 +655,6 @@ class _Action extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Choice extends StatelessWidget {
-  const _Choice({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 18,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Tokens.space3,
-            vertical: 14,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? Tokens.accent : Tokens.surface,
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            border: Border.all(
-              color: selected ? Tokens.accent : Tokens.lineStrong,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: Tokens.fontFamily,
-              fontSize: Tokens.typeXs,
-              fontWeight: FontWeight.w600,
-              color: selected ? Tokens.accentOn : Tokens.inkMuted,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 18,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Tokens.space3,
-            vertical: 14,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? Tokens.accent : Tokens.surface,
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            border: Border.all(
-              color: selected ? Tokens.accent : Tokens.lineStrong,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: Tokens.fontFamily,
-              fontSize: Tokens.typeXs,
-              fontWeight: FontWeight.w600,
-              color: selected ? Tokens.accentOn : Tokens.inkMuted,
-            ),
           ),
         ),
       ),

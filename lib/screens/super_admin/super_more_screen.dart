@@ -20,17 +20,13 @@ class SuperMoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = currentIdentity()?.user;
     return AppScaffold(
-      title: 'More',
-      subtitle: 'Account and platform tools',
+      title: 'Platform tools',
       showBack: false,
       fillBody: true,
       body: ListView(
         padding: const EdgeInsets.only(bottom: Tokens.space8),
         children: [
           Panel(
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
             child: Row(
               children: [
                 InitialsAvatar(name: user?.name ?? 'Super admin', size: 44),
@@ -60,11 +56,6 @@ class SuperMoreScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                AppIcon(
-                  Icons2.forward,
-                  size: IconSize.row,
-                  color: Tokens.inkFaint,
                 ),
               ],
             ),
@@ -209,12 +200,13 @@ class _AnnouncementsScreenState extends State<_AnnouncementsScreen> {
                                 .deleteAnnouncement(asString(a['id']));
                             await reload();
                           } catch (e) {
-                            if (context.mounted)
+                            if (context.mounted) {
                               showMessage(
                                 context,
                                 friendlyError(e),
                                 error: true,
                               );
+                            }
                           }
                         },
                       ),
@@ -322,10 +314,10 @@ class _AnnouncementDialogState extends State<_AnnouncementDialog> {
               spacing: Tokens.space2,
               children: [
                 for (final s in const ['INFO', 'WARNING', 'CRITICAL'])
-                  ChoiceChip(
-                    label: Text(humanize(s)),
+                  CompactFilterChip(
+                    label: humanize(s),
                     selected: _severity == s,
-                    onSelected: (_) => setState(() => _severity = s),
+                    onTap: () => setState(() => _severity = s),
                   ),
               ],
             ),

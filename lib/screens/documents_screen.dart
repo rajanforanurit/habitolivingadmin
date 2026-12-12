@@ -50,7 +50,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                 ])
                   Padding(
                     padding: const EdgeInsets.only(right: Tokens.space2),
-                    child: _Chip(
+                    child: CompactFilterChip(
                       label: s.$2,
                       selected: _scope == s.$1,
                       onTap: () => setState(() => _scope = s.$1),
@@ -198,49 +198,6 @@ class _TitleDialogState extends State<_TitleDialog> {
           child: const Text('Upload'),
         ),
       ],
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? Tokens.accentTint : Tokens.surface,
-      borderRadius: BorderRadius.circular(Tokens.radiusFull),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Tokens.space3,
-            vertical: Tokens.space2,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            border: Border.all(color: selected ? Tokens.accent : Tokens.line),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: Tokens.fontFamily,
-              fontSize: Tokens.typeSm,
-              fontWeight: FontWeight.w500,
-              color: selected ? Tokens.accent : Tokens.inkMuted,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -60,7 +60,7 @@ class StatusBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: tone.background,
-        borderRadius: BorderRadius.circular(Tokens.radiusFull),
+        borderRadius: BorderRadius.circular(Tokens.radiusXs),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -270,7 +270,7 @@ class MetaTag extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: Tokens.space2, vertical: 3),
       decoration: BoxDecoration(
         color: Tokens.surfaceAlt,
-        borderRadius: BorderRadius.circular(Tokens.radiusFull),
+        borderRadius: BorderRadius.circular(Tokens.radiusXs),
       ),
       child: Text(
         label,

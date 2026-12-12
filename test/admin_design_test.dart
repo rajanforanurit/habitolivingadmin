@@ -8,6 +8,8 @@ import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/ui/widgets/bottom_nav.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitolivingadmin/screens/admin/overview_tab.dart';
+import 'package:habitolivingadmin/screens/admin/approvals_tab.dart';
+import 'package:habitolivingadmin/screens/admin/residents_tab.dart';
 import 'package:habitolivingadmin/screens/admin/admin_settings_tab.dart';
 import 'package:habitolivingadmin/screens/admin/gates_screen.dart';
 import 'package:habitolivingadmin/screens/admin/amenities_screen.dart';
@@ -19,6 +21,7 @@ import 'package:habitolivingadmin/screens/admin/polls_screen.dart';
 import 'package:habitolivingadmin/screens/admin/setup/staff_screen.dart';
 import 'package:habitolivingadmin/screens/lost_found_screen.dart';
 import 'package:habitolivingadmin/screens/profile_edit_screen.dart';
+import 'package:habitolivingadmin/screens/super_admin/super_admin_shell.dart';
 import 'package:habitolivingadmin/screens/widgets/future_body.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -125,6 +128,8 @@ void main() {
         }
         final collection =
             request.url.path.endsWith('/approvals') ||
+            request.url.path.endsWith('/residents') ||
+            request.url.path.endsWith('/super-admin/societies') ||
             request.url.path.endsWith('/alerts');
         return http.Response(
           jsonEncode({'success': true, 'data': collection ? [] : {}}),
@@ -162,6 +167,87 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Approvals capsules have the same visible height as Residents', (
+    tester,
+  ) async {
+    Finder surfaceOf(String label) => find.descendant(
+      of: find.widgetWithText(CompactFilterChip, label),
+      matching: find.byType(Container),
+    );
+
+    await tester.pumpWidget(const MaterialApp(home: ResidentsTab()));
+    await tester.pumpAndSettle();
+    final residentHeight = tester
+        .getSize(surfaceOf('Property requests'))
+        .height;
+    await tester.pumpWidget(const MaterialApp(home: ApprovalsTab()));
+    await tester.pumpAndSettle();
+    final approvalsHeight = tester.getSize(surfaceOf('To review')).height;
+    expect(approvalsHeight, residentHeight);
+    expect(
+      approvalsHeight,
+      lessThan(
+        tester
+            .getSize(find.widgetWithText(CompactFilterChip, 'To review'))
+            .height,
+      ),
+    );
+  });
+
+  testWidgets('Super Admin overview links to societies and platform tools', (
+    tester,
+  ) async {
+    await mount(tester, const SuperAdminShell());
+    final view = find.text('View all societies');
+    await tester.ensureVisible(view);
+    await tester.tap(view);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('New society'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tools'));
+    await tester.pumpAndSettle();
+    expect(find.text('Platform tools'), findsOneWidget);
+    expect(find.text('Announcements'), findsOneWidget);
+  });
+
+  testWidgets(
+    'form capsules wrap at their labels instead of taking a row each',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 320,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  CompactFilterChip(
+                    label: 'Gardener',
+                    selected: true,
+                    onTap: () {},
+                  ),
+                  CompactFilterChip(
+                    label: 'Plumber',
+                    selected: false,
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final first = find.widgetWithText(CompactFilterChip, 'Gardener');
+      final second = find.widgetWithText(CompactFilterChip, 'Plumber');
+      expect(tester.getSize(first).width, lessThan(160));
+      expect(tester.getTopLeft(first).dy, tester.getTopLeft(second).dy);
+      expect(
+        tester.getTopLeft(first).dx,
+        lessThan(tester.getTopLeft(second).dx),
+      );
+    },
+  );
 
   test(
     'Admin guard, booking, and complaint actions use live API routes',

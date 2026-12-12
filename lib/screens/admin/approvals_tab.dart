@@ -8,6 +8,7 @@ import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/services/format.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
+import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
@@ -110,7 +111,7 @@ class _ApprovalsTabState extends State<ApprovalsTab>
       body: Column(
         children: [
           SizedBox(
-            height: 48,
+            height: Tokens.controlHeight,
             child: ListView(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
@@ -118,7 +119,7 @@ class _ApprovalsTabState extends State<ApprovalsTab>
                 for (final (value, label) in _filters) ...[
                   Padding(
                     padding: const EdgeInsets.only(right: Tokens.space2),
-                    child: _Chip(
+                    child: CompactFilterChip(
                       label: label,
                       selected: value == _status,
                       onTap: () => _set(value),
@@ -619,52 +620,6 @@ class _Action extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkResponse(
-        onTap: onTap,
-        radius: 18,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Tokens.space3,
-            vertical: 14,
-          ),
-          decoration: BoxDecoration(
-            color: selected ? Tokens.accent : Tokens.surface,
-            borderRadius: BorderRadius.circular(Tokens.radiusFull),
-            border: Border.all(
-              color: selected ? Tokens.accent : Tokens.lineStrong,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: Tokens.fontFamily,
-              fontSize: Tokens.typeXs,
-              fontWeight: FontWeight.w600,
-              color: selected ? Tokens.accentOn : Tokens.inkMuted,
-            ),
           ),
         ),
       ),

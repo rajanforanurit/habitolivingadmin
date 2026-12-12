@@ -98,14 +98,49 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
 
   Widget _gap() => const SizedBox(height: Tokens.space3);
 
+  Widget _locationFields() => LayoutBuilder(
+    builder: (context, constraints) {
+      final city = TextFormField(
+        controller: _city,
+        validator: _required,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(labelText: 'City'),
+      );
+      final state = TextFormField(
+        controller: _state,
+        validator: _required,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
+        decoration: const InputDecoration(labelText: 'State'),
+      );
+      final textScale = MediaQuery.textScalerOf(context).scale(15) / 15;
+      if (constraints.maxWidth / textScale < 280) {
+        return Column(children: [city, _gap(), state]);
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: city),
+          const SizedBox(width: Tokens.space3),
+          Expanded(child: state),
+        ],
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
       title: 'New society',
-      subtitle: 'Society, administrator and property',
       bottom: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(Tokens.space5),
+          padding: const EdgeInsets.fromLTRB(
+            Tokens.gutter,
+            Tokens.space3,
+            Tokens.gutter,
+            Tokens.space4,
+          ),
           child: FilledButton(
             onPressed:
                 (_busy || !(_property.currentState?.isLayoutComplete ?? false))
@@ -137,30 +172,11 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
               controller: _name,
               validator: _required,
               textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.next,
               decoration: const InputDecoration(labelText: 'Society name'),
             ),
             _gap(),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    controller: _city,
-                    validator: _required,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'City'),
-                  ),
-                ),
-                const SizedBox(width: Tokens.space3),
-                Expanded(
-                  child: TextFormField(
-                    controller: _state,
-                    validator: _required,
-                    textCapitalization: TextCapitalization.words,
-                    decoration: const InputDecoration(labelText: 'State'),
-                  ),
-                ),
-              ],
-            ),
+            _locationFields(),
             _gap(),
             TextFormField(
               controller: _address,
@@ -173,7 +189,7 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
             const SectionLabel('Society administrator'),
             const SizedBox(height: Tokens.space2),
             Text(
-              'These are the credentials the administrator signs in with. They can create guards, other administrators and helpdesk contacts afterwards.',
+              'Use these details to set up the first administrator’s login.',
               style: TextStyle(
                 fontFamily: Tokens.fontFamily,
                 fontSize: Tokens.typeSm,
@@ -211,9 +227,9 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
               validator: Validators.password,
               decoration: InputDecoration(
                 labelText: 'Initial password',
-                helperText:
-                    'Share it securely. The administrator can change it after signing in.',
+                helperText: 'The administrator can change it after signing in.',
                 suffixIcon: IconButton(
+                  tooltip: _showPassword ? 'Hide password' : 'Show password',
                   icon: Icon(
                     _showPassword ? Icons.visibility_off : Icons.visibility,
                   ),

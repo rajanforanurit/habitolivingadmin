@@ -16,12 +16,7 @@ class SuperAdminShell extends StatefulWidget {
 class _SuperAdminShellState extends State<SuperAdminShell> {
   int _index = 0;
   final List<bool> _visited = [true, false, false];
-
-  static const _pages = <Widget>[
-    SuperOverviewTab(),
-    SuperSocietiesTab(),
-    SuperMoreScreen(),
-  ];
+  int _societiesRevision = 0;
 
   static const _destinations = <NavDestination>[
     NavDestination(
@@ -34,7 +29,11 @@ class _SuperAdminShellState extends State<SuperAdminShell> {
       activeIcon: Icons2.societies,
       label: 'Societies',
     ),
-    NavDestination(icon: Icons2.more, activeIcon: Icons2.more, label: 'More'),
+    NavDestination(
+      icon: Icons2.setup,
+      activeIcon: Icons2.setup,
+      label: 'Tools',
+    ),
   ];
 
   void _select(int i) => setState(() {
@@ -51,8 +50,15 @@ class _SuperAdminShellState extends State<SuperAdminShell> {
       child: IndexedStack(
         index: _index,
         children: [
-          for (var i = 0; i < _pages.length; i++)
-            _visited[i] ? _pages[i] : const SizedBox.shrink(),
+          SuperOverviewTab(
+            onViewSocieties: () => _select(1),
+            onSocietyCreated: () => setState(() => _societiesRevision++),
+          ),
+          if (_visited[1])
+            SuperSocietiesTab(key: ValueKey(_societiesRevision))
+          else
+            const SizedBox.shrink(),
+          if (_visited[2]) const SuperMoreScreen() else const SizedBox.shrink(),
         ],
       ),
     );

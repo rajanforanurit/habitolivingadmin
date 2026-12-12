@@ -52,11 +52,13 @@ class CompactFilterChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.icon,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -68,6 +70,8 @@ class CompactFilterChip extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: Tokens.controlHeight),
         child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
@@ -77,8 +81,23 @@ class CompactFilterChip extends StatelessWidget {
                 color: selected ? Tokens.accent : Tokens.lineStrong,
               ),
             ),
-            child: Text(
-              label,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  if (icon case final leading?) ...[
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: AppIcon(
+                        leading,
+                        size: IconSize.inline,
+                        color: selected ? Tokens.accentOn : Tokens.inkMuted,
+                      ),
+                    ),
+                    const TextSpan(text: '  '),
+                  ],
+                  TextSpan(text: label),
+                ],
+              ),
               style: TextStyle(
                 fontFamily: Tokens.fontFamily,
                 fontSize: Tokens.typeXs,

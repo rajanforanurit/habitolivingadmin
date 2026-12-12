@@ -155,7 +155,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
             ),
             child: Row(
               children: [
-                _Filter(
+                CompactFilterChip(
                   label: 'All',
                   selected: !_unreadOnly,
                   onTap: () {
@@ -164,7 +164,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
                   },
                 ),
                 const SizedBox(width: Tokens.space2),
-                _Filter(
+                CompactFilterChip(
                   label: 'Unread',
                   selected: _unreadOnly,
                   onTap: () {
@@ -216,45 +216,6 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
               child: Text(_loadingMore ? 'Loading…' : 'Load more'),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _Filter extends StatelessWidget {
-  const _Filter({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(Tokens.radiusFull),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Tokens.space4,
-          vertical: 6,
-        ),
-        decoration: BoxDecoration(
-          color: selected ? Tokens.accent : Tokens.surfaceAlt,
-          borderRadius: BorderRadius.circular(Tokens.radiusFull),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: Tokens.fontFamily,
-            fontSize: Tokens.typeSm,
-            fontWeight: FontWeight.w500,
-            color: selected ? Tokens.accentOn : Tokens.inkMuted,
-          ),
-        ),
       ),
     );
   }
