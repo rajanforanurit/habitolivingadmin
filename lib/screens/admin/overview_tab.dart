@@ -515,7 +515,7 @@ class _Shortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final actions = [
-      (Icons2.domesticHelp, 'Maid management', onMaids),
+      (Icons2.domesticHelp, 'Daily Help', onMaids),
       (Icons2.gate, 'Gate & visitors', onGate),
       (Icons2.guard, 'Guards', onGuards),
       (Icons2.notices, 'Notices', onNotices),

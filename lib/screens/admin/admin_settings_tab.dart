@@ -9,7 +9,6 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import '../change_password_screen.dart';
 import '../documents_screen.dart';
 import '../lost_found_screen.dart';
-import '../audit_log_screen.dart';
 import '../notifications_inbox_screen.dart';
 import '../settings_screen.dart';
 import 'gates_screen.dart';
@@ -30,6 +29,7 @@ import 'incidents_screen.dart';
 import 'emergency_contacts_screen.dart';
 import 'setup/roles_screen.dart';
 import 'setup/staff_screen.dart';
+import 'vendors_screen.dart';
 
 class AdminSettingsTab extends StatelessWidget {
   const AdminSettingsTab({super.key});
@@ -135,9 +135,17 @@ class AdminSettingsTab extends StatelessWidget {
                   ),
                 ),
                 const Hairline(),
+                protectedRow(
+                  title: 'Vendors',
+                  subtitle: 'Companies the society hires · add photos',
+                  icon: Icons2.vendors,
+                  permission: 'vendor:manage',
+                  page: (_) => const VendorsScreen(),
+                ),
+                const Hairline(),
                 ListRow(
-                  title: 'Maid management',
-                  subtitle: 'Domestic worker profiles and flat assignments',
+                  title: 'Daily Help',
+                  subtitle: 'Profiles, mobile numbers and flat assignments',
                   icon: Icons.people_outline_rounded,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const MaidsScreen()),
@@ -324,16 +332,8 @@ class AdminSettingsTab extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: Tokens.gutter),
             child: Column(
               children: [
-                protectedRow(
-                  title: 'Audit log',
-                  subtitle: 'Everything that happened, with names',
-                  icon: Icons2.audit,
-                  permission: 'audit:read',
-                  page: (_) => AuditLogScreen(
-                    fetch: AppServices.instance.admin.auditLogs,
-                  ),
-                ),
-                const Hairline(),
+                // The audit log is no longer listed here. Its records are kept
+                // and still written; only this menu entry was removed.
                 ListRow(
                   title: 'Emergency numbers',
                   subtitle: 'Society emergency contacts',

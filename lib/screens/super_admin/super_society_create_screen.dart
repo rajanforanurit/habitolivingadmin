@@ -7,6 +7,7 @@ import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import '../widgets/future_body.dart';
 import '../widgets/property_info_form.dart';
+import 'package:habitoliving_shared/services/phone.dart';
 import '../widgets/validators.dart';
 
 class SuperSocietyCreateScreen extends StatefulWidget {
@@ -207,10 +208,13 @@ class _SuperSocietyCreateScreenState extends State<SuperSocietyCreateScreen> {
             _gap(),
             TextFormField(
               controller: _adminMobile,
-              keyboardType: TextInputType.phone,
+              keyboardType: TextInputType.number,
+              inputFormatters: IndianMobile.inputFormatters,
+              maxLength: 10,
               validator: Validators.mobile,
               decoration: const InputDecoration(
                 labelText: 'Mobile number (login)',
+                counterText: '',
               ),
             ),
             _gap(),

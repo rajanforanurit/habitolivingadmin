@@ -109,6 +109,11 @@ class PropertyInfoEditorState extends State<PropertyInfoEditor> {
     notes: _notes.text,
   );
 
+  /// Existing towers and units renamed in this edit (see
+  /// [PropertyLayoutEditorState.renames]); null when no layout is shown.
+  Map<String, dynamic>? get renames =>
+      _layoutInPlay ? _layout.currentState?.renames : null;
+
   List<Hospital> get hospitals => [
     for (final h in _hospitals)
       if (h.name.text.trim().isNotEmpty || h.phone.text.trim().isNotEmpty)

@@ -11,6 +11,7 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/future_body.dart';
+import 'package:habitoliving_shared/services/phone.dart';
 import '../widgets/validators.dart';
 
 class SuperSocietyVendorsScreen extends StatefulWidget {
@@ -239,7 +240,7 @@ class _SuperVendorEditScreenState extends State<SuperVendorEditScreen> {
     final v = widget.vendor;
     _name = TextEditingController(text: v?.name ?? '');
     _contact = TextEditingController(text: v?.contactName ?? '');
-    _phone = TextEditingController(text: v?.phone ?? '');
+    _phone = TextEditingController(text: IndianMobile.tenDigits(v?.phone));
     _email = TextEditingController(text: v?.email ?? '');
     if (v != null) {
       _category = v.category.toUpperCase().replaceAll(' ', '_');
@@ -334,9 +335,14 @@ class _SuperVendorEditScreenState extends State<SuperVendorEditScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
               child: TextFormField(
                 controller: _phone,
-                keyboardType: TextInputType.phone,
+                keyboardType: TextInputType.number,
+                inputFormatters: IndianMobile.inputFormatters,
+                maxLength: 10,
                 validator: Validators.mobile,
-                decoration: const InputDecoration(labelText: 'Mobile number'),
+                decoration: const InputDecoration(
+                  labelText: 'Mobile number',
+                  counterText: '',
+                ),
               ),
             ),
             SizedBox(height: Tokens.space3),

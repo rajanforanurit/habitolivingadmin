@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:habitoliving_shared/models/maid.dart';
 import 'package:habitoliving_shared/services/api/maids_api.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
+import 'package:habitoliving_shared/services/format.dart';
 import 'package:habitoliving_shared/services/maid_roster_controller.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
@@ -55,7 +56,7 @@ class _MaidsScreenState extends State<MaidsScreen> {
         context,
         title: 'Suspend ${maid.name}?',
         message:
-            'Her profile and attendance history will be kept. Guards can mark attendance again after you reactivate her profile.',
+            'Their profile and attendance history will be kept. Guards can mark attendance again after you reactivate the profile.',
         confirmLabel: 'Suspend',
       );
       if (!mounted || !confirmed) return;
@@ -82,13 +83,13 @@ class _MaidsScreenState extends State<MaidsScreen> {
     final error = _roster.error;
     final canManage = _roster.roster?.canManage == true;
     return AppScaffold(
-      title: 'Maid management',
+      title: 'Daily Help',
       onRefresh: _roster.reload,
       actions: [
         if (canManage)
           HeaderAction(
             icon: Icons.add_rounded,
-            tooltip: 'Add maid',
+            tooltip: 'Add Daily Help',
             onPressed: _edit,
           ),
       ],
@@ -96,7 +97,7 @@ class _MaidsScreenState extends State<MaidsScreen> {
         onChanged: (query) =>
             setState(() => _search = query.trim().toLowerCase()),
         decoration: const InputDecoration(
-          labelText: 'Search by name, work or property',
+          labelText: 'Search by name, mobile, work or property',
           prefixIcon: Icon(Icons.search_rounded),
         ),
       ),
@@ -118,7 +119,7 @@ class _MaidsScreenState extends State<MaidsScreen> {
                   12,
                 ),
                 child: Text(
-                  'Adding and editing maids requires a backend update.',
+                  'Adding and editing Daily Help requires a backend update.',
                 ),
               ),
             ),
@@ -128,9 +129,11 @@ class _MaidsScreenState extends State<MaidsScreen> {
             SliverToBoxAdapter(
               child: EmptyState(
                 icon: Icons.people_outline_rounded,
-                title: _search.isEmpty ? 'No maids yet' : 'No matching maids',
+                title: _search.isEmpty
+                    ? 'No Daily Help yet'
+                    : 'No matching Daily Help',
                 message: _search.isEmpty
-                    ? 'Add a maid to make her profile available to guards.'
+                    ? 'Add a Daily Help to make their profile available to guards.'
                     : null,
               ),
             ),
@@ -224,6 +227,15 @@ class _MaidTile extends StatelessWidget {
                     ),
                   ),
                   Text(maid.workType, style: text.bodyMedium),
+                  const SizedBox(height: 2),
+                  Text(
+                    maid.mobile == null
+                        ? 'No mobile number — edit to add one'
+                        : Fmt.phone(maid.mobile),
+                    style: text.bodyMedium?.copyWith(
+                      color: maid.mobile == null ? Tokens.danger : Tokens.ink,
+                    ),
+                  ),
                   const SizedBox(height: 5),
                   Text(
                     info.join(' · '),

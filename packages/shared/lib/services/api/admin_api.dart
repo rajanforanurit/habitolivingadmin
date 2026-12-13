@@ -496,6 +496,7 @@ class AdminApi {
     required String password,
     String? gateId,
     String? shift,
+    String? photoFileId,
   }) async {
     final data = await _api.post(
       '/admin/guards',
@@ -505,6 +506,7 @@ class AdminApi {
         'password': password,
         if (gateId != null && gateId.isNotEmpty) 'gateId': gateId,
         if (shift != null && shift.isNotEmpty) 'shift': shift,
+        if (photoFileId != null) 'photoFileId': photoFileId,
       },
     );
     return Guard.fromJson(reqMap(data, field: 'guard'));
@@ -600,10 +602,16 @@ class AdminApi {
     required String name,
     required String staffType,
     required String mobile,
+    String? photoFileId,
   }) async {
     final data = await _api.post(
       '/admin/staff',
-      body: {'name': name, 'staffType': staffType, 'mobile': mobile},
+      body: {
+        'name': name,
+        'staffType': staffType,
+        'mobile': mobile,
+        if (photoFileId != null) 'photoFileId': photoFileId,
+      },
     );
     return Staff.fromJson(reqMap(data, field: 'staff'));
   }
@@ -678,6 +686,16 @@ class AdminApi {
     );
     return PageResult.from(data, _api.lastMeta, Vendor.fromJson);
   }
+  /// Sets (file id) or removes (null) a vendor's photo / logo. Other vendor
+  /// details are managed by the Super Admin.
+  Future<Vendor> setVendorPhoto(String vendorId, String? photoFileId) async {
+    final data = await _api.put(
+      '/admin/vendors/$vendorId/photo',
+      body: {'photoFileId': photoFileId},
+    );
+    return Vendor.fromJson(reqMap(data, field: 'vendor'));
+  }
+
 
   Future<PageResult<ServiceProvider>> serviceProviders({
     int page = 1,

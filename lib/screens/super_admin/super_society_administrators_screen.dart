@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
+import 'package:habitoliving_shared/services/phone.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
@@ -414,13 +415,14 @@ class _SuperAdminCreateScreenState extends State<SuperAdminCreateScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
               child: TextFormField(
                 controller: _mobile,
-                keyboardType: TextInputType.phone,
-                validator: (v) => (v == null || v.trim().length < 10)
-                    ? 'A reachable mobile number'
-                    : null,
+                keyboardType: TextInputType.number,
+                inputFormatters: IndianMobile.inputFormatters,
+                maxLength: 10,
+                validator: (v) => IndianMobile.validate(v),
                 decoration: const InputDecoration(
                   labelText: 'Mobile',
-                  helperText: '+91 90000 00000',
+                  helperText: '10-digit mobile number, e.g. 9000000000',
+                  counterText: '',
                 ),
               ),
             ),

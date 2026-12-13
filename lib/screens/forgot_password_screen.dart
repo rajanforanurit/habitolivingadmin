@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:habitoliving_shared/services/api_client.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
+import 'package:habitoliving_shared/services/phone.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'auth/login_screen.dart';
@@ -98,7 +99,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 _Label(text: 'Mobile number'),
                 TextFormField(
                   controller: _mobile,
-                  keyboardType: TextInputType.phone,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: IndianMobile.inputFormatters,
                   autofillHints: [AutofillHints.telephoneNumber],
                   style: TextStyle(
                     fontFamily: Tokens.fontFamily,
@@ -106,12 +108,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     color: Tokens.ink,
                   ),
                   decoration: fieldDecoration(
-                    hint: '+91 98765 43210',
+                    hint: '10-digit mobile number',
                     icon: Icons2.phone,
                   ),
-                  validator: (v) => (v == null || v.trim().length < 6)
-                      ? 'Enter the mobile number on your account'
-                      : null,
+                  validator: (v) => IndianMobile.validate(v),
                 ),
                 if (_sentMessage != null) ...[
                   const SizedBox(height: Tokens.space4),

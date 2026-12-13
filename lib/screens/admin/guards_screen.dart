@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
+import 'package:habitoliving_shared/services/phone.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
 import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
+
+import '../widgets/staff_photo.dart';
 
 class GuardsScreen extends StatefulWidget {
   const GuardsScreen({super.key});
@@ -118,7 +121,7 @@ class _Card extends StatelessWidget {
         ),
         child: Row(
           children: [
-            InitialsAvatar(name: guard.name, size: 44),
+            StaffAvatar(name: guard.name, photoFileId: guard.photoFileId),
             SizedBox(width: Tokens.space3),
             Expanded(
               child: Column(
@@ -214,7 +217,10 @@ class _EditGuardDialog extends StatefulWidget {
 
 class _EditGuardDialogState extends State<_EditGuardDialog> {
   late final _name = TextEditingController(text: widget.guard.name);
-  late final _mobile = TextEditingController(text: widget.guard.phone ?? '');
+  late final _mobile = TextEditingController(
+    text: IndianMobile.tenDigits(widget.guard.phone),
+  );
+  late final _photo = StaffPhoto(savedFileId: widget.guard.photoFileId);
   bool _busy = false;
   String? _error;
 
@@ -222,6 +228,7 @@ class _EditGuardDialogState extends State<_EditGuardDialog> {
   void dispose() {
     _name.dispose();
     _mobile.dispose();
+    _photo.dispose();
     super.dispose();
   }
 
@@ -232,8 +239,9 @@ class _EditGuardDialogState extends State<_EditGuardDialog> {
       setState(() => _error = 'Enter the guard\'s name.');
       return;
     }
-    if (!RegExp(r'^\+?[1-9][\d\s-]{8,16}$').hasMatch(mobile)) {
-      setState(() => _error = 'Enter a valid mobile number.');
+    final mobileError = IndianMobile.validate(mobile);
+    if (mobileError != null) {
+      setState(() => _error = mobileError);
       return;
     }
     setState(() {
@@ -241,9 +249,12 @@ class _EditGuardDialogState extends State<_EditGuardDialog> {
       _error = null;
     });
     try {
+      final photo = await _photo.requestField();
       await AppServices.instance.admin.updateGuard(widget.guard.id, {
         if (name != widget.guard.name) 'name': name,
-        if (mobile != widget.guard.phone) 'mobile': mobile,
+        if (mobile != IndianMobile.tenDigits(widget.guard.phone))
+          'mobile': mobile,
+        ...photo,
       });
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
@@ -265,6 +276,12 @@ class _EditGuardDialogState extends State<_EditGuardDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          StaffPhotoField(
+            photo: _photo,
+            name: widget.guard.name,
+            enabled: !_busy,
+          ),
+          SizedBox(height: Tokens.space3),
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
@@ -273,10 +290,13 @@ class _EditGuardDialogState extends State<_EditGuardDialog> {
           SizedBox(height: Tokens.space3),
           TextField(
             controller: _mobile,
-            keyboardType: TextInputType.phone,
+            keyboardType: TextInputType.number,
+            inputFormatters: IndianMobile.inputFormatters,
+            maxLength: 10,
             decoration: const InputDecoration(
               labelText: 'Mobile (sign-in)',
               helperText: 'Changing it changes how the guard signs in',
+              counterText: '',
             ),
           ),
           if (_error != null) ...[
@@ -319,6 +339,7 @@ class _GuardCreateScreenState extends State<GuardCreateScreen> {
   final _name = TextEditingController();
   final _mobile = TextEditingController();
   final _password = TextEditingController();
+  final _photo = StaffPhoto();
   bool _showPassword = false;
 
   String _shift = 'GENERAL';
@@ -337,6 +358,7 @@ class _GuardCreateScreenState extends State<GuardCreateScreen> {
     _name.dispose();
     _mobile.dispose();
     _password.dispose();
+    _photo.dispose();
     super.dispose();
   }
 
@@ -347,11 +369,13 @@ class _GuardCreateScreenState extends State<GuardCreateScreen> {
       _error = null;
     });
     try {
+      final photoFileId = await _photo.upload();
       await AppServices.instance.admin.createGuard(
         name: _name.text.trim(),
         mobile: _mobile.text.trim(),
         password: _password.text,
         shift: _shift,
+        photoFileId: photoFileId,
       );
       if (!mounted) return;
       showMessage(
@@ -380,6 +404,15 @@ class _GuardCreateScreenState extends State<GuardCreateScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+              child: StaffPhotoField(
+                photo: _photo,
+                name: _name.text,
+                enabled: !_busy,
+              ),
+            ),
+            SizedBox(height: Tokens.space4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
               child: TextFormField(
                 controller: _name,
                 autofocus: true,
@@ -395,13 +428,14 @@ class _GuardCreateScreenState extends State<GuardCreateScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
               child: TextFormField(
                 controller: _mobile,
-                keyboardType: TextInputType.phone,
-                validator: (v) => (v == null || v.trim().length < 10)
-                    ? 'A reachable mobile number'
-                    : null,
+                keyboardType: TextInputType.number,
+                inputFormatters: IndianMobile.inputFormatters,
+                maxLength: 10,
+                validator: (v) => IndianMobile.validate(v),
                 decoration: const InputDecoration(
                   labelText: 'Mobile',
-                  helperText: '+91 90000 00000',
+                  helperText: '10-digit mobile number, e.g. 9000000000',
+                  counterText: '',
                 ),
               ),
             ),

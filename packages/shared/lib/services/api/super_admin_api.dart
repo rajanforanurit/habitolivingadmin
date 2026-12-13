@@ -124,12 +124,16 @@ class SuperAdminApi {
     String? propertyType,
     required PropertyDetails propertyDetails,
     required List<Hospital> hospitals,
+    Map<String, dynamic>? renames,
   }) async {
     await _api.put(
       '/super-admin/societies/$id/property-info',
       body: {
         if (propertyType != null) 'propertyType': propertyType,
         'propertyDetails': propertyDetails.toJson(),
+        // Renamed houses / flats / towers keep their records; without this the
+        // server would read a renamed unit as a removed one.
+        if (renames != null) 'renames': renames,
         'hospitals': hospitals.map((h) => h.toJson()).toList(),
       },
     );
@@ -137,6 +141,28 @@ class SuperAdminApi {
 
   Future<void> updateSociety(String id, Map<String, dynamic> body) async {
     await _api.patch('/super-admin/societies/$id', body: body);
+  }
+
+  /// Towers, flats and villas with their ids, for renaming.
+  Future<SocietyUnits> societyUnits(String societyId) async {
+    final data = await _api.get('/super-admin/societies/$societyId/units');
+    return SocietyUnits.fromJson(reqMap(data, field: 'units'));
+  }
+
+  /// The new name replaces the old one everywhere in all three apps.
+  Future<void> renameTower(String societyId, String towerId, String name) async {
+    await _api.patch(
+      '/super-admin/societies/$societyId/towers/$towerId',
+      body: {'name': name},
+    );
+  }
+
+  /// Renames a flat or villa; the new name replaces the old one everywhere.
+  Future<void> renameUnit(String societyId, String flatId, String label) async {
+    await _api.patch(
+      '/super-admin/societies/$societyId/flats/$flatId',
+      body: {'label': label},
+    );
   }
 
   Future<void> deleteSociety(String id) async {

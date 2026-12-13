@@ -4,6 +4,7 @@ import '../../app.dart';
 import 'package:habitoliving_shared/models/ops.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
 import 'package:habitoliving_shared/services/format.dart';
+import 'package:habitoliving_shared/services/phone.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
@@ -188,10 +189,10 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.contact?.name ?? '');
   late final _mobile = TextEditingController(
-    text: widget.contact?.mobile ?? '',
+    text: IndianMobile.tenDigits(widget.contact?.mobile),
   );
   late final _alt = TextEditingController(
-    text: widget.contact?.alternateMobile ?? '',
+    text: IndianMobile.tenDigits(widget.contact?.alternateMobile),
   );
   late final _designation = TextEditingController(
     text: widget.contact?.designation ?? '',
@@ -322,8 +323,13 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
               TextFormField(
                 controller: _mobile,
                 validator: Validators.mobile,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone number'),
+                keyboardType: TextInputType.number,
+                inputFormatters: IndianMobile.inputFormatters,
+                maxLength: 10,
+                decoration: const InputDecoration(
+                  labelText: 'Mobile number',
+                  counterText: '',
+                ),
               ),
               const SizedBox(height: Tokens.space3),
               DropdownButtonFormField<String>(
@@ -377,11 +383,13 @@ class _HelpdeskFormState extends State<_HelpdeskForm> {
               const SizedBox(height: Tokens.space3),
               TextFormField(
                 controller: _alt,
-                keyboardType: TextInputType.phone,
-                validator: (v) =>
-                    (v ?? '').trim().isEmpty ? null : Validators.mobile(v),
+                keyboardType: TextInputType.number,
+                inputFormatters: IndianMobile.inputFormatters,
+                maxLength: 10,
+                validator: Validators.optionalMobile,
                 decoration: const InputDecoration(
-                  labelText: 'Alternate phone (optional)',
+                  labelText: 'Alternate mobile (optional)',
+                  counterText: '',
                 ),
               ),
               const SizedBox(height: Tokens.space3),

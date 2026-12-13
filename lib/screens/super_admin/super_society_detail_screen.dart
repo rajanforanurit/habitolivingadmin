@@ -13,6 +13,7 @@ import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/future_body.dart';
 import '../widgets/property_info_form.dart';
 import 'super_societies_tab.dart';
+import 'super_property_units_screen.dart';
 import 'super_society_administrators_screen.dart';
 import 'super_society_vendors_screen.dart';
 
@@ -92,6 +93,39 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
     if (mounted) setState(() => _revision++);
   }
 
+  Future<void> _renameSociety(_Detail d) async {
+    final name = await showRenameDialog(
+      context,
+      title: 'Rename property',
+      label: 'Property / society name',
+      initial: d.society.name,
+      maxLength: 200,
+    );
+    if (name == null || name == d.society.name || !mounted) return;
+    if (name.length < 2) {
+      showMessage(context, 'Use at least 2 characters.', error: true);
+      return;
+    }
+    await _run(
+      () => AppServices.instance.superAdmin.updateSociety(d.society.id, {
+        'name': name,
+      }),
+      'Renamed to $name.',
+    );
+  }
+
+  Future<void> _renameUnits(_Detail d) async {
+    final changed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => SuperPropertyUnitsScreen(
+          societyId: d.society.id,
+          societyName: d.society.name,
+        ),
+      ),
+    );
+    if (changed == true && mounted) setState(() => _revision++);
+  }
+
   Future<void> _editProperty(_Detail d) async {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -134,6 +168,15 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
                         fontWeight: FontWeight.w600,
                         color: Tokens.ink,
                       ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Rename ${s.name}',
+                    onPressed: _busy ? null : () => _renameSociety(d),
+                    icon: AppIcon(
+                      Icons2.edit,
+                      size: IconSize.row,
+                      color: Tokens.accent,
                     ),
                   ),
                   StatusBadge(
@@ -246,6 +289,19 @@ class _SuperSocietyDetailScreenState extends State<SuperSocietyDetailScreen> {
               ),
               const SizedBox(height: Tokens.space2),
               _PropertyView(details: d.info.propertyDetails),
+              if (d.info.propertyDetails.hasLayout) ...[
+                const SizedBox(height: Tokens.space3),
+                Panel(
+                  child: ListRow(
+                    title: 'Towers, flats & villas',
+                    subtitle: 'Rename any tower, flat or villa',
+                    icon: Icons2.edit,
+                    dense: true,
+                    showChevron: true,
+                    onTap: () => _renameUnits(d),
+                  ),
+                ),
+              ],
               const SizedBox(height: Tokens.space5),
               const SectionLabel('Hospitals'),
               const SizedBox(height: Tokens.space2),
@@ -583,6 +639,7 @@ class _PropertyEditScreenState extends State<_PropertyEditScreen> {
         propertyType: editor.propertyType,
         propertyDetails: editor.details,
         hospitals: editor.hospitals,
+        renames: editor.renames,
       );
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
@@ -621,7 +678,7 @@ class _PropertyEditScreenState extends State<_PropertyEditScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Only the platform team can change this. The society admin, residents and guards see it read-only. Towers and flats can be added, not removed.',
+            'Only the platform team can change this. The society admin, residents and guards see it read-only. Existing houses, villas, flats and towers can be renamed here (tap a flat to rename it) and keep their residents and history. New ones can be added with + or a higher count; existing ones cannot be removed.',
             style: TextStyle(
               fontFamily: Tokens.fontFamily,
               fontSize: Tokens.typeSm,

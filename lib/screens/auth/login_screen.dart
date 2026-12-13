@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:habitoliving_shared/services/api_client.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
+import 'package:habitoliving_shared/services/phone.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import '../forgot_password_screen.dart';
@@ -174,14 +175,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     _FieldLabel(text: 'Mobile or email'),
                     _TextField(
                       controller: _identifier,
-                      hint: '+91 98765 43210',
+                      hint: '10-digit mobile or email',
                       icon: Icons2.phone,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.username],
-                      validator: (v) => (v == null || v.trim().length < 3)
-                          ? 'Enter the mobile number or email you signed up with'
-                          : null,
+                      validator: (v) =>
+                          IndianMobile.validateLoginId(v, otp: _useOtp),
                     ),
                     SizedBox(height: Tokens.space4),
 

@@ -27,15 +27,77 @@ class PropertyLayoutEditor extends StatefulWidget {
   State<PropertyLayoutEditor> createState() => PropertyLayoutEditorState();
 }
 
+/// The next free name after [last]: "Villa 103" → "Villa 104", "A-109" →
+/// "A-110" (zero padding kept). Without a number to count on, "[fallback] N".
+String nextUnitName(
+  Iterable<String> taken,
+  String? last, {
+  required String fallback,
+  required int number,
+}) {
+  final used = {for (final n in taken) n.trim().toLowerCase()};
+  final match = RegExp(r'^(.*?)(\d+)$').firstMatch((last ?? '').trim());
+  if (match != null) {
+    final prefix = match.group(1)!;
+    final digits = match.group(2)!;
+    var n = int.parse(digits);
+    for (var i = 0; i < 5000; i++) {
+      n++;
+      final candidate = '$prefix${n.toString().padLeft(digits.length, '0')}';
+      if (candidate.length <= 30 && !used.contains(candidate.toLowerCase())) {
+        return candidate;
+      }
+    }
+  }
+  var n = number;
+  while (used.contains('$fallback $n'.toLowerCase())) {
+    n++;
+  }
+  return '$fallback $n';
+}
+
 class _TowerRow {
-  _TowerRow({String name = '', List<String>? flats})
+  _TowerRow({String name = '', List<String>? flats, this.savedName})
     : name = TextEditingController(text: name),
       flats = flats ?? <String>[];
 
-  factory _TowerRow.fromConfig(TowerConfig t) =>
-      _TowerRow(name: t.name, flats: [...t.flatNames]);
+  /// A tower that already exists: its flats are saved units. They can be
+  /// renamed but not removed, and new flats can be added after them.
+  factory _TowerRow.fromConfig(TowerConfig t) {
+    final row = _TowerRow(
+      name: t.name,
+      flats: [...t.flatNames],
+      savedName: t.name,
+    );
+    for (final f in row.flats) {
+      row.savedOf[f] = f;
+    }
+    return row;
+  }
 
   final TextEditingController name;
+
+  /// The tower's saved name, or null for a tower added in this edit.
+  final String? savedName;
+
+  /// Current name → saved name, for each flat that already exists.
+  final Map<String, String> savedOf = {};
+
+  bool get isSaved => savedName != null;
+  bool isSavedFlat(String flat) => savedOf.containsKey(flat);
+
+  void renameFlat(String from, String to) {
+    final i = flats.indexOf(from);
+    if (i < 0) return;
+    flats[i] = to;
+    final original = savedOf.remove(from);
+    if (original != null) savedOf[to] = original;
+  }
+
+  /// Removes the flats added in this edit; saved flats stay.
+  void clearNew() => flats.removeWhere((f) => !isSavedFlat(f));
+
+  int get newFlats => flats.where((f) => !isSavedFlat(f)).length;
 
   final TextEditingController flatInput = TextEditingController();
 
@@ -123,6 +185,16 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
 
   final List<TextEditingController> _houseNames = [];
 
+  /// Saved names of the houses that already exist, by row. Row i keeps its
+  /// record (residents, history) whatever it is renamed to; these rows can be
+  /// renamed but never removed.
+  final List<String> _savedHouses = [];
+
+  /// Saved towers (rows from the start of [_towers]) cannot be removed.
+  int _savedTowers = 0;
+
+  String? _countNote;
+
   static const _maxTowers = 100;
   static const _maxHouses = 1000;
   static const _maxHouseName = 30;
@@ -134,11 +206,13 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
     for (final t in widget.initialTowers) {
       _towers.add(_TowerRow.fromConfig(t));
     }
+    _savedTowers = _towers.length;
     if (_towers.isNotEmpty) _towerCount.text = '${_towers.length}';
     final sf = widget.initialSingleFamily;
     if (sf != null && sf.totalHouses > 0) {
       for (final name in sf.houseNames) {
         _houseNames.add(TextEditingController(text: name));
+        _savedHouses.add(name);
       }
       _houses.text = '${_houseNames.length}';
     }
@@ -168,6 +242,38 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
       houses: [for (final c in _houseNames) c.text.trim()],
     );
   }
+
+  /// Existing towers whose name was changed in this edit.
+  List<Map<String, String>> get towerRenames => [
+    for (final t in _towers)
+      if (t.savedName != null &&
+          t.name.text.trim().isNotEmpty &&
+          t.name.text.trim() != t.savedName)
+        {'from': t.savedName!, 'to': t.name.text.trim()},
+  ];
+
+  /// Existing houses / villas / flats whose name was changed in this edit.
+  /// The backend renames these in place instead of treating them as removed.
+  List<Map<String, String>> get unitRenames {
+    if (_type == PropertyKind.singleFamily) {
+      return [
+        for (var i = 0; i < _savedHouses.length && i < _houseNames.length; i++)
+          if (_houseNames[i].text.trim().isNotEmpty &&
+              _houseNames[i].text.trim() != _savedHouses[i])
+            {'from': _savedHouses[i], 'to': _houseNames[i].text.trim()},
+      ];
+    }
+    return [
+      for (final t in _towers)
+        for (final e in t.savedOf.entries)
+          if (e.key != e.value) {'from': e.value, 'to': e.key},
+    ];
+  }
+
+  Map<String, dynamic> get renames => {
+    'towers': towerRenames,
+    'units': unitRenames,
+  };
 
   int get towerCount => _towers.length;
   int get configuredTowers => _towers.where((t) => t.problem == null).length;
@@ -234,8 +340,15 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
   }
 
   void _setTowerCount(String raw) {
-    final n = (int.tryParse(raw.trim()) ?? 0).clamp(0, _maxTowers);
+    // An empty or half-typed field changes nothing: clearing it to type a new
+    // number must never drop towers that are already configured.
+    final parsed = int.tryParse(raw.trim());
+    if (parsed == null) return;
+    final n = parsed.clamp(_savedTowers, _maxTowers);
     _changed(() {
+      _countNote = parsed < _savedTowers
+          ? 'Existing towers cannot be removed. You can rename them.'
+          : null;
       while (_towers.length > n) {
         _towers.removeLast().dispose();
       }
@@ -256,15 +369,134 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
   });
 
   void _setHouseCount(String raw) {
-    final n = (int.tryParse(raw.trim()) ?? 0).clamp(0, _maxHouses);
+    // An empty or half-typed field changes nothing, so existing names are never
+    // wiped while the number is being retyped.
+    final parsed = int.tryParse(raw.trim());
+    if (parsed == null) return;
+    final n = parsed.clamp(_savedHouses.length, _maxHouses);
     _changed(() {
+      _countNote = parsed < _savedHouses.length
+          ? 'Existing houses / villas cannot be removed. You can rename them.'
+          : null;
+      // Only rows added in this edit are ever dropped.
       while (_houseNames.length > n) {
         _houseNames.removeLast().dispose();
       }
       while (_houseNames.length < n) {
-        _houseNames.add(TextEditingController());
+        _houseNames.add(TextEditingController(text: _nextHouseName()));
       }
     });
+  }
+
+  /// A name for a new house: the next number after the last named one, or
+  /// "New Property N" when there is nothing to count on. Blank for a new
+  /// society with no names yet, so "Suggest names" still applies.
+  String _nextHouseName() {
+    final names = [
+      for (final c in _houseNames)
+        if (c.text.trim().isNotEmpty) c.text.trim(),
+    ];
+    if (names.isEmpty) return '';
+    return nextUnitName(
+      names,
+      names.last,
+      fallback: 'New Property',
+      number: _houseNames.length + 1,
+    );
+  }
+
+  /// The + under the last house: one tap, one more house.
+  void _addHouse() {
+    if (_houseNames.length >= _maxHouses) return;
+    _changed(() {
+      final names = [
+        for (final c in _houseNames)
+          if (c.text.trim().isNotEmpty) c.text.trim(),
+      ];
+      _houseNames.add(
+        TextEditingController(
+          text: nextUnitName(
+            names,
+            names.isEmpty ? null : names.last,
+            fallback: 'New Property',
+            number: _houseNames.length + 1,
+          ),
+        ),
+      );
+      _houses.text = '${_houseNames.length}';
+      _countNote = null;
+    });
+  }
+
+  /// The + after a tower's last flat: one tap, one more flat.
+  void _addNextFlat(_TowerRow t, int towerIndex) {
+    if (t.flats.length >= _TowerRow.maxFlatsPerTower) return;
+    final everyFlat = [for (final row in _towers) ...row.flats];
+    _changed(() {
+      t.flats.add(
+        nextUnitName(
+          everyFlat,
+          t.flats.isEmpty ? null : t.flats.last,
+          fallback: 'New Flat',
+          number: t.flats.length + 1,
+        ),
+      );
+      if (t.flats.length > _collapsedFlats) t.expanded = true;
+    });
+  }
+
+  Future<void> _renameFlat(_TowerRow t, String flat) async {
+    final controller = TextEditingController(text: flat);
+    final others = {
+      for (final row in _towers)
+        for (final f in row.flats)
+          if (!(identical(row, t) && f == flat)) f.toLowerCase(),
+    };
+    String? error;
+    final renamed = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          backgroundColor: Tokens.surface,
+          title: Text('Rename $flat'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: _TowerRow.maxFlatLength,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              labelText: 'New name',
+              errorText: error,
+              helperText: t.isSavedFlat(flat)
+                  ? 'Residents and history stay with this flat.'
+                  : null,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final next = controller.text.trim();
+                if (next.isEmpty) {
+                  setDialog(() => error = 'Enter a name');
+                } else if (others.contains(next.toLowerCase())) {
+                  setDialog(() => error = '"$next" is already used');
+                } else {
+                  Navigator.of(ctx).pop(next);
+                }
+              },
+              child: const Text('Rename'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (renamed == null || renamed == flat || !mounted) return;
+    _changed(() => t.renameFlat(flat, renamed));
   }
 
   void _suggestHouseNames() => _changed(() {
@@ -397,7 +629,11 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
         decoration: InputDecoration(
           labelText: 'Number of towers',
           helperText:
-              'Enter a number and a section appears for each tower (up to $_maxTowers).',
+              _countNote ??
+              (_savedTowers > 0
+                  ? 'Raise the number to add towers. Existing towers and their flats are kept.'
+                  : 'Enter a number and a section appears for each tower (up to $_maxTowers).'),
+          helperMaxLines: 2,
         ),
         onChanged: _setTowerCount,
       ),
@@ -507,6 +743,12 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
               decoration: InputDecoration(
                 labelText: 'Tower name',
                 hintText: 'Tower $letter',
+                helperText:
+                    t.savedName != null &&
+                        t.name.text.trim().isNotEmpty &&
+                        t.name.text.trim() != t.savedName
+                    ? 'Renamed from "${t.savedName}"'
+                    : null,
               ),
               onChanged: (_) => _changed(() {}),
             ),
@@ -562,13 +804,14 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
                       onPressed: () => setState(() => t.expanded = false),
                       child: const Text('Show less'),
                     ),
-                  TextButton(
-                    onPressed: () async {
-                      final clear = await _confirmClear(context, t);
-                      if (clear) _changed(t.flats.clear);
-                    },
-                    child: const Text('Clear'),
-                  ),
+                  if (t.newFlats > 0)
+                    TextButton(
+                      onPressed: () async {
+                        final clear = await _confirmClear(context, t);
+                        if (clear) _changed(t.clearNew);
+                      },
+                      child: Text(t.isSaved ? 'Clear new' : 'Clear'),
+                    ),
                 ],
               ),
               const SizedBox(height: Tokens.space1),
@@ -580,14 +823,27 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
                       in (t.expanded ? t.flats : t.flats.take(_collapsedFlats)))
                     InputChip(
                       label: Text(f),
+                      tooltip: 'Tap to rename',
                       visualDensity: VisualDensity.compact,
-                      onDeleted: () => _changed(() => t.flats.remove(f)),
+                      onPressed: () => _renameFlat(t, f),
+                      // Saved flats can be renamed but not removed.
+                      onDeleted: t.isSavedFlat(f)
+                          ? null
+                          : () => _changed(() => t.flats.remove(f)),
                     ),
                   if (!t.expanded && t.flats.length > _collapsedFlats)
                     ActionChip(
                       label: Text('+${t.flats.length - _collapsedFlats} more'),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => setState(() => t.expanded = true),
+                    ),
+                  if (t.expanded || t.flats.length <= _collapsedFlats)
+                    ActionChip(
+                      avatar: const AppIcon(Icons2.add, size: IconSize.inline),
+                      label: const Text('Add'),
+                      tooltip: 'Add one more flat after the last one',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _addNextFlat(t, i),
                     ),
                 ],
               ),
@@ -622,7 +878,11 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Tokens.surface,
         title: const Text('Remove all flats?'),
-        content: Text('This removes all ${t.flats.length} flats from $label.'),
+        content: Text(
+          t.isSaved
+              ? 'This removes the ${t.newFlats} flats added just now from $label. Saved flats stay.'
+              : 'This removes all ${t.flats.length} flats from $label.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -638,6 +898,14 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
     return ok == true;
   }
 
+  String? _renamedFrom(int i) {
+    if (i >= _savedHouses.length) return null;
+    final now = _houseNames[i].text.trim();
+    return now.isNotEmpty && now != _savedHouses[i]
+        ? 'Renamed from "${_savedHouses[i]}" — residents and history stay with it'
+        : null;
+  }
+
   List<Widget> _single() {
     final total = _houseNames.length;
     final named = _houseNames.where((c) => c.text.trim().isNotEmpty).length;
@@ -650,7 +918,11 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
         decoration: InputDecoration(
           labelText: 'Number of houses / villas',
           helperText:
-              'Enter a number and a name field appears for each one (up to $_maxHouses).',
+              _countNote ??
+              (_savedHouses.isNotEmpty
+                  ? 'Raise the number (or tap + below the list) to add houses. Existing names are kept.'
+                  : 'Enter a number and a name field appears for each one (up to $_maxHouses).'),
+          helperMaxLines: 2,
         ),
         onChanged: _setHouseCount,
       ),
@@ -693,11 +965,25 @@ class PropertyLayoutEditorState extends State<PropertyLayoutEditor> {
                 labelText: 'House / villa ${i + 1} name',
                 hintText: 'Villa ${i + 1}',
                 counterText: '',
+                helperText: _renamedFrom(i),
               ),
               onChanged: (_) => _changed(() {}),
             ),
           ),
       ],
+      // One tap adds exactly one more house / villa after the last.
+      if (_type == PropertyKind.singleFamily &&
+          (total > 0 || _savedHouses.isNotEmpty))
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Tooltip(
+            message: 'Add one more house / villa',
+            child: IconButton.filledTonal(
+              onPressed: total >= _maxHouses ? null : _addHouse,
+              icon: const AppIcon(Icons2.add, size: IconSize.row),
+            ),
+          ),
+        ),
     ];
   }
 }

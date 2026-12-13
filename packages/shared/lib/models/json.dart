@@ -222,6 +222,11 @@ String humanize(String value) {
       .join(' ');
 }
 
+/// Display name of a domestic-help type. MAID stays the stored value but is
+/// shown everywhere as "Daily Help".
+String helpTypeLabel(String value) =>
+    value.trim().toUpperCase() == 'MAID' ? 'Daily Help' : humanize(value);
+
 String joinName(String? first, String? last) {
   final parts = [first, last].where((p) => p != null && p.trim().isNotEmpty);
   return parts.join(' ').trim();

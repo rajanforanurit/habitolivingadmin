@@ -31,7 +31,7 @@ class MaidsApi {
           '$_root/maids',
           query: {'page': '$page', 'limit': '100'},
         ),
-        field: 'maid roster',
+        field: 'Daily Help roster',
       );
       today = DateTime.parse(reqString(data['today'], field: 'today'));
       totalPages = asInt(data['totalPages']);
@@ -90,7 +90,7 @@ class MaidsApi {
   Future<bool> markAttendance(String id, String date) async {
     final result = reqMap(
       await _api.put('$_root/maids/$id/attendance', body: {'date': date}),
-      field: 'maid attendance',
+      field: 'Daily Help attendance',
     );
     return asBool(result['alreadyMarked']);
   }

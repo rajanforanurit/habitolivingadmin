@@ -84,6 +84,7 @@ class Staff {
     this.vendorName,
     this.assignedTower,
     this.joinedAt,
+    this.photoFileId,
   });
 
   factory Staff.fromJson(Map<String, dynamic> json) {
@@ -102,6 +103,7 @@ class Staff {
       vendorName: asStringOrNull(vendor?['name'] ?? json['vendorName']),
       assignedTower: asStringOrNull(json['towerName'] ?? json['assignedTower']),
       joinedAt: asDateOrNull(json['createdAt']),
+      photoFileId: asStringOrNull(json['photoFileId']),
     );
   }
 
@@ -114,6 +116,9 @@ class Staff {
   final String? vendorName;
   final String? assignedTower;
   final DateTime? joinedAt;
+
+  /// Optional photo (file id).
+  final String? photoFileId;
 }
 
 class Vendor {
@@ -126,6 +131,7 @@ class Vendor {
     this.phone,
     this.email,
     this.contractUntil,
+    this.photoFileId,
   });
 
   factory Vendor.fromJson(Map<String, dynamic> json) => Vendor(
@@ -139,6 +145,7 @@ class Vendor {
     phone: asStringOrNull(json['phone'] ?? json['mobile']),
     email: asStringOrNull(json['email']),
     contractUntil: asDateOrNull(json['contractUntil'] ?? json['contractEnd']),
+    photoFileId: asStringOrNull(json['photoFileId']),
   );
 
   final String id;
@@ -149,6 +156,9 @@ class Vendor {
   final String? phone;
   final String? email;
   final DateTime? contractUntil;
+
+  /// Optional photo or company logo (file id), set by the society admin.
+  final String? photoFileId;
 }
 
 class StaffTask {
@@ -265,6 +275,7 @@ class Guard {
     this.shift,
     this.shiftEndsAt,
     this.onDuty = false,
+    this.photoFileId,
   });
 
   factory Guard.fromJson(Map<String, dynamic> json) {
@@ -280,6 +291,7 @@ class Guard {
           : humanize(asString(json['shift'])),
       shiftEndsAt: asDateOrNull(json['shiftEndsAt']),
       onDuty: asBool(json['onDuty']),
+      photoFileId: asStringOrNull(json['photoFileId']),
     );
   }
 
@@ -291,6 +303,9 @@ class Guard {
   final String? shift;
   final DateTime? shiftEndsAt;
   final bool onDuty;
+
+  /// Optional photo (file id) set by the society admin.
+  final String? photoFileId;
 }
 
 class Gate {
@@ -788,7 +803,7 @@ class ExpectedHelper {
     return ExpectedHelper(
       id: asString(json['id'] ?? json['assignmentId']),
       name: asString(json['name'], fallback: 'Helper'),
-      type: humanize(asString(json['type'], fallback: 'MAID')),
+      type: helpTypeLabel(asString(json['helpType'] ?? json['type'], fallback: 'MAID')),
       phone: asStringOrNull(json['phone'] ?? json['mobile']),
       flatLabel: asStringOrNull(flat?['label'] ?? json['flatLabel']),
       expectedAt: asDateOrNull(json['expectedAt'] ?? json['date']),

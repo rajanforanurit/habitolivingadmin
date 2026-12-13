@@ -1,13 +1,15 @@
+import 'package:habitoliving_shared/services/phone.dart';
+
 class Validators {
   Validators._();
 
   static String? required(String? v, [int min = 2]) =>
       (v == null || v.trim().length < min) ? 'Required' : null;
 
-  static String? mobile(String? v) =>
-      RegExp(r'^\+?[1-9][\d\s-]{8,16}$').hasMatch((v ?? '').trim())
-      ? null
-      : 'Enter a valid mobile number';
+  /// Indian mobile number: exactly 10 digits (see [IndianMobile]).
+  static String? mobile(String? v) => IndianMobile.validate(v);
+
+  static String? optionalMobile(String? v) => IndianMobile.validateOptional(v);
 
   static String? optionalEmail(String? v) {
     final t = (v ?? '').trim();

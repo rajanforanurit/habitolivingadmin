@@ -953,3 +953,62 @@ String? _photoId(Map<String, dynamic> json, List<String> keys) {
   }
   return null;
 }
+
+/// A flat or villa that the Super Admin can rename.
+class SocietyUnit {
+  const SocietyUnit({required this.id, required this.label});
+
+  factory SocietyUnit.fromJson(Map<String, dynamic> json) => SocietyUnit(
+    id: asString(json['id']),
+    label: asString(json['label']),
+  );
+
+  final String id;
+  final String label;
+}
+
+class SocietyTowerUnits {
+  const SocietyTowerUnits({
+    required this.id,
+    required this.name,
+    this.flats = const [],
+  });
+
+  factory SocietyTowerUnits.fromJson(Map<String, dynamic> json) =>
+      SocietyTowerUnits(
+        id: asString(json['id']),
+        name: asString(json['name']),
+        flats: asMapList(
+          json['flats'],
+        ).map(SocietyUnit.fromJson).toList(growable: false),
+      );
+
+  final String id;
+  final String name;
+  final List<SocietyUnit> flats;
+}
+
+/// Towers with their flats, plus villas / houses (units without a tower).
+class SocietyUnits {
+  const SocietyUnits({
+    this.propertyType,
+    this.towers = const [],
+    this.units = const [],
+  });
+
+  factory SocietyUnits.fromJson(Map<String, dynamic> json) => SocietyUnits(
+    propertyType: asStringOrNull(json['propertyType']),
+    towers: asMapList(
+      json['towers'],
+    ).map(SocietyTowerUnits.fromJson).toList(growable: false),
+    units: asMapList(
+      json['units'],
+    ).map(SocietyUnit.fromJson).toList(growable: false),
+  );
+
+  final String? propertyType;
+  final List<SocietyTowerUnits> towers;
+  final List<SocietyUnit> units;
+
+  bool get isEmpty => towers.isEmpty && units.isEmpty;
+}

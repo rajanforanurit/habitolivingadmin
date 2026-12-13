@@ -4,6 +4,7 @@ import '../../../app.dart';
 import 'package:habitoliving_shared/models/admin.dart';
 import 'package:habitoliving_shared/models/json.dart';
 import 'package:habitoliving_shared/services/app_services.dart';
+import 'package:habitoliving_shared/services/phone.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
@@ -11,7 +12,7 @@ import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 
-import '../../widgets/validators.dart';
+import '../../widgets/staff_photo.dart';
 
 /// Staff: the people the society employs or contracts.
 ///
@@ -128,7 +129,7 @@ class _Card extends StatelessWidget {
         ),
         child: Row(
           children: [
-            InitialsAvatar(name: person.name, size: 44),
+            StaffAvatar(name: person.name, photoFileId: person.photoFileId),
             SizedBox(width: Tokens.space3),
             Expanded(
               child: Column(
@@ -188,6 +189,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _name;
   late final TextEditingController _phone;
+  late final _photo = StaffPhoto(savedFileId: widget.person?.photoFileId);
 
   String _type = 'HOUSEKEEPING';
   bool _busy = false;
@@ -208,7 +210,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
     super.initState();
     final p = widget.person;
     _name = TextEditingController(text: p?.name ?? '');
-    _phone = TextEditingController(text: p?.phone ?? '');
+    _phone = TextEditingController(text: IndianMobile.tenDigits(p?.phone));
     if (p != null) {
       _type = p.type.toUpperCase().replaceAll(' ', '_');
     }
@@ -218,6 +220,7 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _photo.dispose();
     super.dispose();
   }
 
@@ -229,17 +232,20 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
     });
     try {
       final admin = AppServices.instance.admin;
+      final photo = await _photo.requestField();
       if (widget.person == null) {
         await admin.createStaff(
           name: _name.text.trim(),
           staffType: _type,
           mobile: _phone.text.trim(),
+          photoFileId: photo['photoFileId'] as String?,
         );
       } else {
         await admin.updateStaff(widget.person!.id, {
           'name': _name.text.trim(),
           'staffType': _type,
           'mobile': _phone.text.trim(),
+          ...photo,
         });
       }
       if (!mounted) return;
@@ -291,6 +297,15 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
+              child: StaffPhotoField(
+                photo: _photo,
+                name: widget.person?.name ?? '',
+                enabled: !_busy,
+              ),
+            ),
+            SizedBox(height: Tokens.space4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
               child: TextFormField(
                 controller: _name,
                 autofocus: !editing,
@@ -305,9 +320,14 @@ class _StaffEditScreenState extends State<StaffEditScreen> {
               padding: const EdgeInsets.symmetric(horizontal: Tokens.space4),
               child: TextFormField(
                 controller: _phone,
-                keyboardType: TextInputType.phone,
-                validator: Validators.mobile,
-                decoration: const InputDecoration(labelText: 'Mobile'),
+                keyboardType: TextInputType.number,
+                inputFormatters: IndianMobile.inputFormatters,
+                maxLength: 10,
+                validator: (v) => IndianMobile.validate(v),
+                decoration: const InputDecoration(
+                  labelText: 'Mobile',
+                  counterText: '',
+                ),
               ),
             ),
             SizedBox(height: Tokens.space5),
