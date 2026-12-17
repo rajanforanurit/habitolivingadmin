@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app.dart';
@@ -223,7 +224,7 @@ class _RoleEditScreenState extends State<RoleEditScreen> {
       setState(() => _catalog = rows);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _catalogError = '$e');
+      setState(() => _catalogError = friendlyError(e));
     }
   }
 
@@ -281,7 +282,7 @@ class _RoleEditScreenState extends State<RoleEditScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }
@@ -306,7 +307,7 @@ class _RoleEditScreenState extends State<RoleEditScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }

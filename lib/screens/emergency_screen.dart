@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -63,7 +64,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e) {
       if (mounted) {
-        showMessage(context, 'Could not start the call: $e', error: true);
+        showMessage(context, 'Could not start the call. Please try again.', error: true);
       }
     }
   }
@@ -86,7 +87,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
       showMessage(context, 'Alert sent. Security has been notified.');
       await _refresh();
     } catch (e) {
-      if (mounted) showMessage(context, '$e', error: true);
+      if (mounted) showMessage(context, friendlyError(e), error: true);
     }
   }
 

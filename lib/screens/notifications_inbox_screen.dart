@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -127,7 +128,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
       await _load();
       if (mounted) showMessage(context, '$count marked read');
     } catch (e) {
-      if (mounted) showMessage(context, '$e', error: true);
+      if (mounted) showMessage(context, friendlyError(e), error: true);
     }
   }
 

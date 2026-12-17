@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -8,7 +9,6 @@ import 'package:habitoliving_shared/services/format.dart';
 import 'package:habitoliving_shared/ui/icons.dart';
 import 'package:habitoliving_shared/ui/tokens.dart';
 import 'package:habitoliving_shared/ui/widgets/app_scaffold.dart';
-import 'package:habitoliving_shared/ui/widgets/primitives.dart';
 import 'package:habitoliving_shared/ui/widgets/states.dart';
 import 'package:habitoliving_shared/ui/widgets/status.dart';
 import '../widgets/staff_photo.dart';
@@ -203,7 +203,7 @@ class _VendorPhotoSheetState extends State<_VendorPhotoSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = '$e';
+          _error = friendlyError(e);
         });
       }
     }

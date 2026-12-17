@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app.dart';
@@ -58,7 +59,7 @@ class _SetupHomeScreenState extends State<SetupHomeScreen> {
         .catchError((e) {
           if (!mounted) return;
           setState(() {
-            _societyError = '$e';
+            _societyError = friendlyError(e);
             _societyLoading = false;
           });
         });
@@ -213,7 +214,7 @@ class _SocietyProfile extends StatelessWidget {
                       }
                     } catch (e) {
                       if (context.mounted) {
-                        showMessage(context, '$e', error: true);
+                        showMessage(context, friendlyError(e), error: true);
                       }
                     }
                   },
@@ -373,7 +374,7 @@ class _Towers extends StatelessWidget {
                           }
                         } catch (e) {
                           if (context.mounted) {
-                            showMessage(context, '$e', error: true);
+                            showMessage(context, friendlyError(e), error: true);
                           }
                         }
                       },
@@ -399,7 +400,7 @@ class _Towers extends StatelessWidget {
                       if (context.mounted) showMessage(context, 'Tower added.');
                     } catch (e) {
                       if (context.mounted) {
-                        showMessage(context, '$e', error: true);
+                        showMessage(context, friendlyError(e), error: true);
                       }
                     }
                   },
@@ -695,7 +696,7 @@ class _BulkDialogState extends State<_BulkDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }
@@ -838,7 +839,7 @@ class _FlatDialogState extends State<_FlatDialog> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }
@@ -917,7 +918,7 @@ class _Gates extends StatelessWidget {
                           }
                         } catch (e) {
                           if (context.mounted) {
-                            showMessage(context, '$e', error: true);
+                            showMessage(context, friendlyError(e), error: true);
                           }
                         }
                       },
@@ -943,7 +944,7 @@ class _Gates extends StatelessWidget {
                       if (context.mounted) showMessage(context, 'Gate added.');
                     } catch (e) {
                       if (context.mounted) {
-                        showMessage(context, '$e', error: true);
+                        showMessage(context, friendlyError(e), error: true);
                       }
                     }
                   },
@@ -1102,7 +1103,7 @@ class _Blocks extends StatelessWidget {
                           }
                         } catch (e) {
                           if (context.mounted) {
-                            showMessage(context, '$e', error: true);
+                            showMessage(context, friendlyError(e), error: true);
                           }
                         }
                       },
@@ -1125,7 +1126,7 @@ class _Blocks extends StatelessWidget {
                       if (context.mounted) showMessage(context, 'Block added.');
                     } catch (e) {
                       if (context.mounted) {
-                        showMessage(context, '$e', error: true);
+                        showMessage(context, friendlyError(e), error: true);
                       }
                     }
                   },

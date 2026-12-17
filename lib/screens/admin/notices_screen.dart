@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -221,7 +222,7 @@ class _Card extends StatelessWidget {
                       onChanged();
                     } catch (e) {
                       if (context.mounted) {
-                        showMessage(context, '$e', error: true);
+                        showMessage(context, friendlyError(e), error: true);
                       }
                     }
                   },
@@ -248,7 +249,7 @@ class _Card extends StatelessWidget {
                       onChanged();
                     } catch (e) {
                       if (context.mounted) {
-                        showMessage(context, '$e', error: true);
+                        showMessage(context, friendlyError(e), error: true);
                       }
                     }
                   },
@@ -274,7 +275,7 @@ class _Card extends StatelessWidget {
                     onChanged();
                   } catch (e) {
                     if (context.mounted) {
-                      showMessage(context, '$e', error: true);
+                      showMessage(context, friendlyError(e), error: true);
                     }
                   }
                 },
@@ -361,7 +362,7 @@ class _NoticeEditScreenState extends State<NoticeEditScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }

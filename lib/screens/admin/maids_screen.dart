@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:flutter/material.dart';
 import 'package:habitoliving_shared/models/maid.dart';
 import 'package:habitoliving_shared/services/api/maids_api.dart';
@@ -69,7 +70,7 @@ class _MaidsScreenState extends State<MaidsScreen> {
       if (!mounted) return;
       await _roster.reload();
     } catch (error) {
-      if (mounted) showMessage(context, '$error', error: true);
+      if (mounted) showMessage(context, friendlyError(error), error: true);
     } finally {
       if (mounted) setState(() => _updating.remove(maid.id));
     }

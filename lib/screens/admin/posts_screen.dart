@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -329,7 +330,7 @@ class _PostCard extends StatelessWidget {
       if (context.mounted) showMessage(context, 'Post removed.');
       onChanged();
     } catch (e) {
-      if (context.mounted) showMessage(context, '$e', error: true);
+      if (context.mounted) showMessage(context, friendlyError(e), error: true);
     }
   }
 }

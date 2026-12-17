@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -43,7 +44,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
     try {
       await f;
     } catch (e) {
-      if (mounted) showMessage(context, '$e', error: true);
+      if (mounted) showMessage(context, friendlyError(e), error: true);
     }
   }
 
@@ -59,7 +60,7 @@ class _ComplaintDetailScreenState extends State<ComplaintDetailScreen> {
       _input.clear();
       await _reload();
     } catch (e) {
-      if (mounted) showMessage(context, '$e', error: true);
+      if (mounted) showMessage(context, friendlyError(e), error: true);
     } finally {
       if (mounted) setState(() => _sending = false);
     }

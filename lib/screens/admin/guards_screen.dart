@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -196,7 +197,7 @@ class _Card extends StatelessWidget {
                     );
                   }
                 } catch (e) {
-                  if (context.mounted) showMessage(context, '$e', error: true);
+                  if (context.mounted) showMessage(context, friendlyError(e), error: true);
                 }
               },
             ),
@@ -261,7 +262,7 @@ class _EditGuardDialogState extends State<_EditGuardDialog> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = '$e';
+          _error = friendlyError(e);
         });
       }
     }
@@ -387,7 +388,7 @@ class _GuardCreateScreenState extends State<GuardCreateScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }

@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -131,7 +132,7 @@ class _NotificationPreferencesScreenState
         _saving = false;
         _error = e is ApiException && e.code == 'ROUTE_NOT_FOUND'
             ? 'Saving notification preferences requires a backend update.'
-            : '$e';
+            : friendlyError(e);
       });
     }
   }

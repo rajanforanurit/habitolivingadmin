@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -70,14 +69,25 @@ final List<RegExp> _technicalPatterns = [
   RegExp(r'\bv1/'),
   RegExp(r'azurewebsites', caseSensitive: false),
   RegExp(r'localhost|127\.0\.0\.1', caseSensitive: false),
-  RegExp(r'Exception'),
+  RegExp(
+    r'exception|stack trace|traceback|<html|<!doctype',
+    caseSensitive: false,
+  ),
+  RegExp(r'\b(?:E[A-Z]{3,}|HTTP/[0-9.]+|SQLSTATE|[A-Za-z]+Error)\b'),
+  RegExp(r'\b(?:\d{1,3}\.){3}\d{1,3}\b|(?:^|\s)/[\w.-]+/[\w./-]+'),
+  RegExp(r'\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d+|/|\b)', caseSensitive: false),
+  RegExp(
+    r'\b(?:bearer|authorization|accessToken|refreshToken)\b',
+    caseSensitive: false,
+  ),
+  RegExp(r'\bat\s+\S+\s*\(|\.(?:dart|ts|js):\d+', caseSensitive: false),
   RegExp(r'\bErrno\b|OS Error|errno', caseSensitive: false),
   RegExp(r'uri='),
   RegExp(r'#\d+\s'),
   RegExp(r'E11000|Mongo|Cast to|ObjectId', caseSensitive: false),
   RegExp(r'TypeError|NoSuchMethodError|Null check operator|is not a subtype'),
   RegExp(r"type '"),
-  RegExp(r'stack', caseSensitive: false),
+  RegExp(r'\bstack\b', caseSensitive: false),
   RegExp(r'adb reverse|tcp:\d+'),
   RegExp(r'\b(GET|POST|PUT|PATCH|DELETE)\s+/'),
 ];
@@ -239,7 +249,7 @@ class ApiClient {
     });
     if (response.statusCode == 401 && auth) {
       final refreshed = await _tryRefresh();
-      if (!refreshed) return _handle(response, uri);
+      if (!refreshed) return _handle(response);
       final retry = http.MultipartRequest('POST', uri)
         ..headers['Authorization'] = 'Bearer $_accessToken'
         ..headers['Accept'] = 'application/json';
@@ -259,9 +269,9 @@ class ApiClient {
         );
         return http.Response.fromStream(streamed);
       });
-      return _handle(retried, uri);
+      return _handle(retried);
     }
-    return _handle(response, uri);
+    return _handle(response);
   }
 
   Map<String, dynamic>? get lastMeta => _lastMeta;
@@ -277,13 +287,13 @@ class ApiClient {
         if (retried.statusCode >= 200 && retried.statusCode < 300) {
           return retried.bodyBytes;
         }
-        throw _apiException(retried, _decode(retried), uri);
+        throw _apiException(retried, _decode(retried));
       }
     }
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return response.bodyBytes;
     }
-    throw _apiException(response, _decode(response), uri);
+    throw _apiException(response, _decode(response));
   }
 
   Future<dynamic> _send(
@@ -297,10 +307,10 @@ class ApiClient {
       final refreshed = await _tryRefresh();
       if (refreshed) {
         final retried = await _guard(() => _request(method, uri, body, auth));
-        return _handle(retried, uri);
+        return _handle(retried);
       }
     }
-    return _handle(response, uri);
+    return _handle(response);
   }
 
   Future<T> _guard<T>(Future<T> Function() run) async {
@@ -308,11 +318,9 @@ class ApiClient {
       return await run();
     } on ApiException {
       rethrow;
-    } on TimeoutException catch (e) {
-      debugPrint('API timeout: $e');
+    } on TimeoutException {
       throw ApiNetworkException(kTimeoutErrorMessage, code: 'TIMEOUT');
-    } catch (e) {
-      debugPrint('API network error: $e');
+    } catch (_) {
       throw ApiNetworkException(kNetworkErrorMessage, code: 'NETWORK_ERROR');
     }
   }
@@ -336,7 +344,7 @@ class ApiClient {
         .timeout(const Duration(seconds: 15));
   }
 
-  dynamic _handle(http.Response response, Uri uri) {
+  dynamic _handle(http.Response response) {
     final decoded = _decode(response);
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (decoded is Map<String, dynamic>) {
@@ -348,10 +356,10 @@ class ApiClient {
       }
       return decoded;
     }
-    throw _apiException(response, decoded, uri);
+    throw _apiException(response, decoded);
   }
 
-  ApiException _apiException(http.Response response, dynamic decoded, Uri uri) {
+  ApiException _apiException(http.Response response, dynamic decoded) {
     String raw = '';
     String? code;
     Object? details;
@@ -366,9 +374,7 @@ class ApiClient {
       }
     }
     final status = response.statusCode;
-    if (status == 0 || status >= 500) {
-      debugPrint('API error $status ${uri.path}: $raw');
-    }
+
     final message = _friendlyMessage(
       status,
       code,

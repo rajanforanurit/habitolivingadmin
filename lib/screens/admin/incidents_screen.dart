@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -313,7 +314,7 @@ class _IncidentCard extends StatelessWidget {
       }
       onChanged();
     } catch (e) {
-      if (context.mounted) showMessage(context, '$e', error: true);
+      if (context.mounted) showMessage(context, friendlyError(e), error: true);
     }
   }
 }

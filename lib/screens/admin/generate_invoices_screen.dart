@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:habitoliving_shared/models/json.dart';
@@ -70,7 +71,7 @@ class _GenerateInvoicesScreenState extends State<GenerateInvoicesScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }

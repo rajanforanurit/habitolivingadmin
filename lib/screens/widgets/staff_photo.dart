@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:flutter/material.dart';
 
 import 'package:habitoliving_shared/services/app_services.dart';
@@ -137,7 +138,7 @@ class StaffPhotoField extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.maybeOf(
           context,
-        )?.showSnackBar(SnackBar(content: Text('$error')));
+        )?.showSnackBar(SnackBar(content: Text(friendlyError(error))));
       }
     }
   }

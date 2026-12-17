@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -384,7 +385,7 @@ class _AmenityEditScreenState extends State<AmenityEditScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }
@@ -409,7 +410,7 @@ class _AmenityEditScreenState extends State<AmenityEditScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = '$e';
+        _error = friendlyError(e);
       });
     }
   }
@@ -934,7 +935,7 @@ class _BookingRow extends StatelessWidget {
                       onChanged();
                     } catch (e) {
                       if (context.mounted) {
-                        showMessage(context, '$e', error: true);
+                        showMessage(context, friendlyError(e), error: true);
                       }
                     }
                   },
@@ -958,7 +959,7 @@ class _BookingRow extends StatelessWidget {
                       onChanged();
                     } catch (e) {
                       if (context.mounted) {
-                        showMessage(context, '$e', error: true);
+                        showMessage(context, friendlyError(e), error: true);
                       }
                     }
                   },

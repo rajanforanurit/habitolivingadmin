@@ -393,7 +393,7 @@ void main() {
     (tester) async {
       await mount(tester, const OverviewTab());
       for (final label in [
-        'Maid management',
+        'Daily Help',
         'Gate & visitors',
         'Guards',
         'Notices',

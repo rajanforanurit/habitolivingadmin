@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -49,7 +50,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = '$e';
+        _error = friendlyError(e);
         _loading = false;
       });
     }
@@ -104,7 +105,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         _busy = false;
         _error = e is ApiException && e.code == 'ROUTE_NOT_FOUND'
             ? 'Profile editing requires a backend update.'
-            : '$e';
+            : friendlyError(e);
       });
     }
   }

@@ -1,3 +1,4 @@
+import 'package:habitoliving_shared/services/errors.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -56,7 +57,7 @@ class _OverviewTabState extends State<OverviewTab> with TabHost<OverviewTab> {
     try {
       await Future.wait([_approvals, _overview, _alerts]);
     } catch (e) {
-      if (mounted) showMessage(context, '$e', error: true);
+      if (mounted) showMessage(context, friendlyError(e), error: true);
     }
   }
 
@@ -469,7 +470,7 @@ class _AlertRow extends StatelessWidget {
                   if (context.mounted) showMessage(context, 'Resolved.');
                   await onChanged();
                 } catch (e) {
-                  if (context.mounted) showMessage(context, '$e', error: true);
+                  if (context.mounted) showMessage(context, friendlyError(e), error: true);
                 }
               },
               child: const Text('Resolve'),
